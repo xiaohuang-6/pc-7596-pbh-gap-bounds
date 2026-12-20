@@ -1,0 +1,112 @@
+{
+  "problem": "PC-007596",
+  "problem_number": "7596",
+  "title": "Certified canonical early-binary upper-gap merger-rate bounds, S_1 suppression sandwich, redshift-minimum theorem, and exploratory simulation audit for the upper pair-instability mass gap",
+  "claim_type": "partial_result",
+  "which_open_part": "Audits the supplied 2,048-cell (61,440-bin) exploratory early-binary simulation archive, certifies the exact solver discrepancies (Peters 768/425 ratio, angular-momentum factor-of-2 cancellation, D_L proxy bias, missing S_1*S_2 suppression, and mass-ratio accretion sign reversal), proves a rigorous two-sided S_1 suppression sandwich refuting exp(-Nbar)*S_{1,max}, establishes a certified universal all-mass-function upper bound on the canonical two-body gap rate R_PBH,gap(z=0; [60,120]) matched within 12.6%-15.8% by a bimodal witness at f_PBH = 1e-4, and proves unique redshift minima of R_PBH,2(z)/SFR_MD(z) on [0, 5]. Leaves open a joint three-component (stellar + hierarchical + primordial) selection-corrected hierarchical Bayesian fit to the full LVK catalog.",
+  "main_results": {
+    "audited_rows": 2048,
+    "audited_bins": 61440,
+    "archive_path": "data/pc7596_audit_data.json.gz",
+    "archive_gz_sha256": "8d5055cce1d75ab6c81a8a110b1f4d1da95726144b65419caa34cdc5c0b07902",
+    "data_audit": {
+      "ch2_nonzero_bins": 0,
+      "task0_ch0_ch1_mismatches": 0,
+      "nonunit_weight_bins": 0,
+      "viol_sel": 0,
+      "viol_gap": 0,
+      "viol_zero": 0,
+      "ch1_zero_z0_bins": [155, 162, 158, 159],
+      "ch1_zero_allz_bins": [1002, 1097, 1129, 1126],
+      "garwood_95_zero_count_lambda": "[2.99573227, 2.99573228]"
+    },
+    "theorem_1_solver_audit": {
+      "peters_asym_over_circ": "768/425 ([1.80705882, 1.80705883])",
+      "delay_ratio_cj_2_over_1": "128 (exact)",
+      "delay_ratio_cj_2_over_0p95": "[183.292515, 183.292516]",
+      "rate_ratio_cj_2_over_1": "[0.67475348, 0.67475349]",
+      "rate_ratio_cj_2_over_0p95": "[0.65539296, 0.65539297]",
+      "single_nbr_pref_cj2": "[1.56463e+06, 1.56464e+06]",
+      "single_nbr_pref_cj1": "[2.31882e+06, 2.31883e+06]",
+      "single_nbr_pref_cj0p95": "[2.38732e+06, 2.38733e+06]",
+      "solve_over_1p6e6": "[0.977898, 0.977899]",
+      "dl_proxy_err_z0p05_pct": "[-1.579, -1.578]",
+      "dl_proxy_err_z1p50_pct": "[-11.064, -11.063]",
+      "dl_proxy_err_z65p0_pct": "[-9.075, -9.074]",
+      "mc_scan_f1_total_cnt": 6598,
+      "mc_scan_f1_total_exp": "[6436.74, 6538.49]",
+      "mc_scan_f1_total_z": "[0.7359, 2.0099]"
+    },
+    "theorem_2_suppression_and_tilt": {
+      "S1_prefactor": "[1.42277763, 1.42277764]",
+      "S1_ex_f1e4_mono": "[0.164044, 0.168667]",
+      "S1_min_f1e4_mono": "[0.166381, 0.166382]",
+      "exp_mNbar_Ia_f1e4_mono": "[0.166983, 0.166984]",
+      "false_upper_exp_mNbar_S1max_f1e4": "[0.164189, 0.164190]",
+      "R_canon_mono_f1_mc35": "[334.319, 738.014]",
+      "solve_overest_factor_f1_mc35": "[202.86, 447.83]",
+      "phi_gap_kernel_mc30_sig0p886": "[0.41621, 0.41622]",
+      "phi_gap_kernel_mc60_sig1p400": "[0.26857, 0.26858]"
+    },
+    "theorem_3_universal_gap_bounds": {
+      "gap_window_Msun": [60, 120],
+      "mono60_z0_f1e4": "[0.02782, 0.02861]",
+      "univ_UB_all_psi_f1e4": "[0.28162, 0.28163]",
+      "bimodal_witness_f1e4": "[0.24314, 0.25003]",
+      "UB_over_witness_f1e4": "[1.1263, 1.1583]",
+      "univ_UB_all_psi_f3e4": "[1.11008, 1.11009]",
+      "univ_UB_all_psi_f1e3": "[6.09332, 6.09333]",
+      "bimodal_witness_f1e3": "[2.74140, 2.76403]",
+      "univ_UB_all_psi_f1e2": "[85.58330, 85.58331]",
+      "gap_edge_50_120_UB_f1e4": "[0.32972, 0.32973]",
+      "gap_edge_45_120_UB_f1e4": "[0.36117, 0.36118]",
+      "mono60_z0p2_over_2p7_benchmark": "[0.01240, 0.01276]"
+    },
+    "theorem_4_redshift_evolution": {
+      "kappa_c_z0": "[0.96644605, 0.96644606]",
+      "z_min_S2_const": "[1.37855170, 1.37855171]",
+      "ratio_min_S2_const": "[0.35213096, 0.35213097]",
+      "z_min_S2_active_f1": "[1.20028801, 1.20028802]",
+      "ratio_min_S2_active_f1": "[0.47843904, 0.47843905]"
+    },
+    "theorem_5_accretion_sign_reversal": {
+      "bhl_dlnq_dt_sign": "> 0 for all q in (0, 1)",
+      "solver_dlnq_sign": "< 0 when acc*m2/30 < 1",
+      "adiabatic_delay_ratio_floor": "[0.00091188, 0.00091189]"
+    }
+  },
+  "honest_limits": [
+    "Does not perform a selection-corrected hierarchical Bayesian fit to the LVK catalog simultaneously containing stellar-collapse, hierarchical-merger, and primordial components.",
+    "Does not determine the catalog-wide intrinsic upper-gap primordial merger-rate fraction f_PBH,gap(z) without model assumptions on the PBH mass function, accretion history, and astrophysical gap rate.",
+    "Log-normal benchmark rates use the Hutsi et al. (2021) S_1,approx formula (reported ~7% accuracy for sigma <= 2); universal and bimodal witness bounds use exact S_1 enclosures."
+  ],
+  "verification": {
+    "command": "sh verify.sh",
+    "output_file": "check_output.txt",
+    "status": "PASS",
+    "theorems_verified": 5,
+    "tamper_tests_rejected": 8,
+    "outward_intervals_checked": 215,
+    "arithmetic": "flint.arb (80 dps) with exact arf.man_exp() Decimal ROUND_FLOOR/ROUND_CEILING outward rounding + 2D arb branch-and-bound + adaptive interval sign/convexity certification; 3 2D quadrature evaluations (_exact_solve_prob_mono, _phi_gap_kernel_arb numerator, _lognormal_canonical_gap_arb) use float64 composite Gauss-Legendre refinement with 10x|fine-coarse|+rel_floor safety margin wrapped into arb"
+  },
+  "references": [
+    {"citation": "V. De Luca, V. Desjacques, G. Franciolini, P. Pani, and A. Riotto, Phys. Rev. Lett. 126, 051101 (2021)", "doi": "10.1103/PhysRevLett.126.051101", "url": "https://arxiv.org/abs/2009.01728"},
+    {"citation": "B. Carr, A. J. Iovino, G. Perna, V. Vaskonen, and H. Veermae, Riv. Nuovo Cim. (2026)", "doi": "10.1007/s40766-026-00080-z", "url": "https://arxiv.org/abs/2601.06024"},
+    {"citation": "G. Franciolini, V. Baibhav, V. De Luca, K. K. Y. Ng, K. W. K. Wong, E. Berti, P. Pani, A. Riotto, and S. Vitale, Phys. Rev. D 105, 083526 (2022)", "doi": "10.1103/PhysRevD.105.083526", "url": "https://arxiv.org/abs/2105.03349"},
+    {"citation": "M. Andres-Carcasona, A. J. Iovino, E. Vallejo-Pages, V. Vaskonen, H. Veermae, M. Martinez, and Ll. M. Mir, arXiv:2605.15749 (2026)", "url": "https://arxiv.org/abs/2605.15749"},
+    {"citation": "Y.-J. Li, Y.-Z. Wang, S.-P. Tang, and Y.-Z. Fan, arXiv:2607.01121 (2026)", "url": "https://arxiv.org/abs/2607.01121"},
+    {"citation": "V. I. Dokuchaev, Yu. N. Eroshenko, V. V. Nikulin, K. A. Postnov, S. G. Rubin, and V. D. Stasenko, arXiv:2610.10750 (2026)", "url": "https://arxiv.org/abs/2610.10750"},
+    {"citation": "B. Wang, T. Yang, Z. Cao, B. Hu, X. Shan, and R.-G. Cai, arXiv:2610.12205 (2026)", "url": "https://arxiv.org/abs/2610.12205"},
+    {"citation": "V. De Luca, G. Franciolini, and A. Riotto, Phys. Rev. Lett. 136, 201401 (2026)", "doi": "10.1103/y4x3-v6j2", "url": "https://arxiv.org/abs/2508.09965"},
+    {"citation": "P. C. Peters, Phys. Rev. 136, B1224-B1232 (1964)", "doi": "10.1103/PhysRev.136.B1224"},
+    {"citation": "M. Sasaki, T. Suyama, T. Tanaka, and S. Yokoyama, Phys. Rev. Lett. 117, 061101 (2016)", "doi": "10.1103/PhysRevLett.117.061101", "url": "https://arxiv.org/abs/1603.08338"},
+    {"citation": "Y. Ali-Haimoud, E. D. Kovetz, and M. Kamionkowski, Phys. Rev. D 96, 123523 (2017)", "doi": "10.1103/PhysRevD.96.123523", "url": "https://arxiv.org/abs/1709.06576"},
+    {"citation": "M. Raidal, C. Spethmann, V. Vaskonen, and H. Veermae, JCAP 2019(02), 018 (2019)", "doi": "10.1088/1475-7516/2019/02/018", "url": "https://arxiv.org/abs/1812.01930"},
+    {"citation": "V. Vaskonen and H. Veermae, Phys. Rev. D 101, 043015 (2020)", "doi": "10.1103/PhysRevD.101.043015", "url": "https://arxiv.org/abs/1908.09752"},
+    {"citation": "V. De Luca, G. Franciolini, P. Pani, and A. Riotto, JCAP 2020(04), 052 (2020)", "doi": "10.1088/1475-7516/2020/04/052", "url": "https://arxiv.org/abs/2003.02778"},
+    {"citation": "G. Hutsi, M. Raidal, V. Vaskonen, and H. Veermae, JCAP 2021(03), 068 (2021)", "doi": "10.1088/1475-7516/2021/03/068", "url": "https://arxiv.org/abs/2012.02786"},
+    {"citation": "P. Madau and M. Dickinson, Annu. Rev. Astron. Astrophys. 52, 415-486 (2014)", "doi": "10.1146/annurev-astro-081811-125615", "url": "https://arxiv.org/abs/1403.0007"},
+    {"citation": "Planck Collaboration (N. Aghanim et al.), Astron. Astrophys. 641, A6 (2020)", "doi": "10.1051/0004-6361/201833910", "url": "https://arxiv.org/abs/1807.06209"},
+    {"citation": "P. Jangra, D. Gaggero, B. J. Kavanagh, and J. M. Diego, arXiv:2412.11921 (2024)", "url": "https://arxiv.org/abs/2412.11921"}
+  ]
+}

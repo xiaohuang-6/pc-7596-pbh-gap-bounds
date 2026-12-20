@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 verify.py
