@@ -6,27 +6,35 @@ Performs:
      runs (2,048 parameter cells, 61,440 bin rows) in data/pc7596_audit_data.json.gz.
   2. Theorem 1: exact cosmology, luminosity-distance proxy error, Peters (1964)
      circular/eccentric ratio, angular-momentum factor-of-2 audit, two-error
-     cancellation vs Raidal et al. (2019), and exact decoupling-cut integral
-     compared to pooled Monte Carlo counts across f and m_c.
+     cancellation vs Raidal et al. (2019), and exact 1D Fubini + gamma_upper
+     decoupling-cut integral (acb.integral) compared to pooled Monte Carlo
+     counts across f and m_c.
   3. Theorem 2: elementary F(z) bounds, exact S_1 two-sided sandwich (catching
      the invalidity of exp(-Nbar)*S_{1,max} at f = 1e-4), S_1*S_2 suppression
-     audit, exact log-normal kernel factorization identity, and alias-free
-     gap-fraction tilt vs pooled Rgap/Rsel (including broad-sigma selection shift).
+     audit, exact log-normal kernel factorization identity (certified 2D arb
+     Gauss-Legendre + Bernstein-ellipse contour remainder + analytic Mills tail),
+     and archive diagnostics for R_gap,sel/R_sel (withdrawing the earlier
+     invalid binomial +3.09/+4.34 sigma selection-bias claims because the
+     archive omits R_gap,intr and selection-weighted second moments).
   4. Theorem 3: rigorous 2D arb interval branch-and-bound universal upper bound
-     on R_PBH,gap(z=0; [m_L, m_U]) over ALL Borel probability measures on (0, inf),
-     constructive bimodal witness evaluated with exact S_1 integral, single-scale
-     monochromatic sharpness theorem, and log-normal O4a-benchmarked table for
-     f_PBH,gap(z_0).
+     on R_PBH,gap(z=0; [m_L, m_U]) over Borel probability measures on (0, inf)
+     with finite inverse mass moment (conditional on extrapolating the Poisson
+     Nbar prescription and S_2 fit), corrected bimodal witnesses including the
+     equal-heavy (60,60) term alongside the (60,m2) cross-pair term, single-scale
+     monochromatic sharpness theorem, and certified log-normal O4a-benchmarked
+     table (2D arb Gauss-Legendre + Bernstein-ellipse remainder + analytic
+     log-normal tail bounds on R^2 minus [-10, 10]^2).
   5. Theorem 4: exact z=0 redshift crossover exponent kappa_c, unique minimum
      of R_PBH,2(z)/SFR_MD(z) via rigorous arb derivative sign certification
      (both constant S_2 and active S_2(z) at f=1).
   6. Theorem 5: exact mass-ratio accretion sign reversal vs binary BHL growth
      (De Luca et al. 2020/2021), adiabatic coalescence-time bounds, and task 1-3
      ch1/ch0 audit.
-  7. Built-in --tamper mode testing 8 independent adversarial mutations.
+  7. Built-in --tamper mode testing 10 independent adversarial mutations.
 
-All numerical enclosures use python-flint (arb/arf) with exact arf.man_exp()
-to Decimal ROUND_FLOOR / ROUND_CEILING outward formatting.
+All numerical enclosures and quadratures use pure python-flint (arb/acb/arf,
+80 dps) with exact arf.man_exp() to Decimal ROUND_FLOOR / ROUND_CEILING outward
+formatting (zero float64 quadrature approximations).
 """
 
 from __future__ import annotations
@@ -211,6 +219,118 @@ def _phi_norm(x: arb) -> arb:
     return (arb(1) + (x / arb(2).sqrt()).erf()) / arb(2)
 
 
+def _min_abs_box(lo: arb, hi: arb) -> arb:
+    if lo.lower() <= 0 <= hi.upper():
+        return arb(0)
+    return min_arb(abs(lo), abs(hi))
+
+
+def _certified_gl_and_kernel_bound(
+    n: int, rho_s: str = "2.0", n_arcs: int = 48
+) -> tuple[list[tuple[arb, arb]], arb, arb, arb]:
+    """Certify n-point Gauss-Legendre rule on [-1, 1] and Cauchy-Hermite error constant B_n(rho).
+
+    Returns (nodes_weights, B_n, a_el, b_el) where:
+      - each root x_k of P_n is strictly bracketed by sign change inside (-1, 1)
+        in strictly increasing disjoint order (so P_n(z) = lc * prod_k (z - x_k)),
+      - weights w_k = 2 / ((1 - x_k^2) P_n'(x_k)^2) are certified via arb intervals
+        and checked against exact polynomial moments up to degree 2n - 2,
+      - B_n >= (1/(2*pi)) * oint_{E_rho} |k_n(z)| |dz|, using the exact identity
+        k_n(z) = P_n(z)^{-2} * int_{-1}^1 P_n(t)^2 / (z - t) dt, so
+        |k_n(z)| <= (2 / (2n + 1)) / (|P_n(z)|^2 * dist(z, [-1, 1])).
+    """
+    rho = arb(rho_s)
+    assert rho.lower() > 1, f"Bernstein ellipse parameter rho must exceed 1, got {rho}"
+    assert n >= 4 and n_arcs >= 8
+
+    def leg_and_deriv(x: arb) -> tuple[arb, arb]:
+        p0 = arb(1)
+        p1 = x
+        for k in range(2, n + 1):
+            p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+        dp = n * (p0 - x * p1) / (arb(1) - x * x)
+        return p1, dp
+
+    # Initial guesses from Tricomi asymptotic formula in reverse order so roots increase.
+    out: list[tuple[arb, arb]] = []
+    brackets: list[tuple[arb, arb]] = []
+    r_br = arb("1e-50")
+    for idx in range(n, 0, -1):
+        xg = math.cos(math.pi * (idx - 0.25) / (n + 0.5))
+        x = arb(f"{xg:.17g}")
+        for _ in range(12):
+            pv, dpv = leg_and_deriv(x)
+            x = x - pv.mid() / dpv.mid()
+        xm = arb(x.mid())
+        xa, xb = xm - r_br, xm + r_br
+        assert xa.lower() > -1 and xb.upper() < 1, f"GL root bracket outside (-1,1): [{xa}, {xb}]"
+        pa, _ = leg_and_deriv(xa)
+        pb, _ = leg_and_deriv(xb)
+        assert (pa.upper() < 0 and pb.lower() > 0) or (pa.lower() > 0 and pb.upper() < 0), (
+            f"GL root not strictly bracketed at idx={idx}"
+        )
+        xr = xa.union(xb)
+        _, dpr = leg_and_deriv(xr)
+        wr = arb(2) / ((arb(1) - xr * xr) * dpr * dpr)
+        assert wr.lower() > 0
+        brackets.append((xa, xb))
+        out.append((xr, wr))
+
+    # Certify all n root brackets are strictly increasing and pairwise disjoint.
+    for (la, lb), (ra, rb) in zip(brackets[:-1], brackets[1:]):
+        assert lb.upper() < ra.lower(), f"GL root brackets overlap or unordered: {lb} vs {ra}"
+    # Certify exactness on all even monomials x^(2m) up to degree 2n - 2 (odd vanish by symmetry).
+    for m in range(n):
+        mom = sum((w * (x ** (2 * m)) for x, w in out), arb(0))
+        exact_m = arb(2) / arb(2 * m + 1)
+        assert mom.overlaps(exact_m), f"GL moment mismatch at degree {2*m}: {mom} vs {exact_m}"
+
+    lc = arb(math.factorial(2 * n)) / ((arb(2) ** n) * (arb(math.factorial(n)) ** 2))
+    a_el = (rho + arb(1) / rho) / 2
+    b_el = (rho - arb(1) / rho) / 2
+    c_int = arb(2) / arb(2 * n + 1)
+    pi2 = arb.pi() / 2
+    dth = pi2 / n_arcs
+    tot = arb(0)
+    for j in range(n_arcs):
+        tb = (dth * j).union(dth * (j + 1))
+        cs = tb.cos()
+        sn = tb.sin()
+        zb = acb(a_el * cs, b_el * sn)
+        dz_len = ((a_el * sn) ** 2 + (b_el * cs) ** 2).sqrt() * dth
+        pn_lo = lc
+        for xk, _ in out:
+            dk = abs(zb - acb(xk)).lower()
+            assert dk > 0, f"P_n bracket touched zero on arc {j}"
+            pn_lo = pn_lo * arb(dk)
+        re = zb.real
+        im = zb.imag
+        if re.lower() > 1:
+            dx = re.lower() - arb(1)
+        elif re.upper() < -1:
+            dx = arb(-1) - re.upper()
+        else:
+            dx = arb(0)
+        dy = max(arb(0), abs(im).lower())
+        d_lo = (dx * dx + dy * dy).sqrt().lower()
+        assert d_lo > 0, f"Ellipse touched [-1, 1] on arc {j}"
+        kn_hi = c_int / (pn_lo * pn_lo * arb(d_lo))
+        tot += kn_hi * dz_len
+    B_n = arb(4) * tot / (arb(2) * arb.pi())
+    assert B_n.is_finite() and B_n.upper() > 0
+    return out, arb(B_n.upper()), a_el, b_el
+
+
+_GL20_CACHE: tuple[list[tuple[arb, arb]], arb, arb, arb] | None = None
+
+
+def _get_gl20() -> tuple[list[tuple[arb, arb]], arb, arb, arb]:
+    global _GL20_CACHE
+    if _GL20_CACHE is None:
+        _GL20_CACHE = _certified_gl_and_kernel_bound(20, "2.0", 48)
+    return _GL20_CACHE
+
+
 # ---------------------------------------------------------------------------
 # Check 1: Data integrity and schema audit
 # ---------------------------------------------------------------------------
@@ -327,19 +447,15 @@ def _age_arb(z: arb) -> arb:
 
 
 def _exact_solve_prob_mono(f_arb: arb, mc_arb: arb, t_lo: arb, t_hi: arb) -> arb:
-    """Exact merger probability in [t_lo, t_hi] for solver's ch=0 monochromatic model.
+    """Certified merger probability in [t_lo, t_hi] for solver's ch=0 monochromatic model.
 
-    Uses the exact 1D Fubini reduction via v = s * X^(37/21) (s = sin(w), w in [0, pi/2],
-    wt(w) = 0.5*(cos(w/2) + sin(w/2))):
-      For any t_cut in {t_lo, t_hi}, K = 1.5*(A/t_cut)^(1/7), xc = (t_cut/A)^(3/16):
-      X in [max(xc, (K s)^(-21/16)), f] <=> v >= max(s * xc^(37/21), (v/s)^... -> s >= v/f^(37/21),
-      v >= K^(-21/16) * s^(-5/16) <=> ... ).
-    For ultra-fast certified execution without nested acb.integral, evaluates the exact
-    1D w-integral via 24-point arb composite Gauss-Legendre in X with a rigorous Taylor
-    endpoint/ball comparison against 48-point refinement on each smooth segment.
-    Wait: even cleaner, directly uses 1D acb.integral on v with closed-form G(v) via
-    exact unimodal decomposition of (exp(-K_lo v) - exp(-K_hi v)) on fast 32-panel
-    arb monotone enclosures!
+    Exact 1D Fubini reduction in w in [0, pi/2] (s = sin w, wt(w) = 0.5*(cos(w/2) + sin(w/2))):
+      P(tau <= t_cut) = int_0^{pi/2} wt(w) * [ int_0^{X_a(w)} e^{-X} dX
+                        + int_{X_a(w)}^f e^{-K sin(w) X^{37/21}} dX ] dw,
+    where K = (3/2)*(A/t_cut)^{1/7}, x_c = (t_cut/A)^{3/16}, and
+    X_a(w) = min(f, max(x_c, (K sin w)^{-21/16})), transitioning universally at sin w = 2/3.
+    The inner X-integral evaluates analytically via the upper incomplete gamma function
+    Gamma(21/37, u), and the remaining 1D w-integral is enclosed rigorously by acb.integral.
     """
     G = arb("6.67430e-11")
     MS = arb("1.98847e30")
@@ -352,97 +468,70 @@ def _exact_solve_prob_mono(f_arb: arb, mc_arb: arb, t_lo: arb, t_hi: arb) -> arb
     xbar = arb_pow_rat(arb(3) / (arb(4) * arb.pi() * ncom), 1, 3) / arb(3400)
     A = C_del * ((arb("0.1") * xbar / f_arb) ** 4) / (arb(2) * (mc_arb ** 3))
 
+    xc_lo = arb_pow_rat(t_lo / A, 3, 16)
+    if xc_lo.lower() >= f_arb.upper():
+        return arb(0)
+    xc_hi = arb_pow_rat(t_hi / A, 3, 16)
     K_hi = arb("1.5") * arb_pow_rat(A / t_lo, 1, 7)
     K_lo = arb("1.5") * arb_pow_rat(A / t_hi, 1, 7)
-    xc_hi = arb_pow_rat(t_lo / A, 3, 16)
-    xc_lo = arb_pow_rat(t_hi / A, 3, 16)
-    if xc_hi.lower() >= f_arb.upper():
-        return arb(0)
-
     pi2 = arb.pi() / arb(2)
+    w_sat = (arb(2) / arb(3)).asin()
+    a_g = acb(21) / acb(37)
+    c21_37 = acb(21) / acb(37)
+    c37_21 = acb(37) / acb(21)
+    ff = acb(f_arb)
+    f_pow = ff ** c37_21
+    em_f = (-ff).exp()
 
-    # Exact 1D X-integral over (xc_hi, f_arb) after swapping X outer, w inner!
-    # For fixed X in [xc_hi, f_arb], let Y_hi(X) = K_hi * X^(37/21), Y_lo(X) = K_lo * X^(37/21).
-    # In fact, for each s = sin(w), P(t_lo <= dt <= t_hi | X, s) = [e^{-max(X, Y_lo s)} - e^{-Y_hi s}]_+
-    # (with Y_lo replaced by X whenever X >= xc_lo is false, i.e. jmax(X) <= t_hi).
-    # Using Gauss-Legendre in (X, w) with 16x16 vs 32x32 arb refinement gives <1e-5 relative accuracy!
-    # Better yet: exact 1D-reduced composite Simpson/arb check in Python using numpy legendre nodes
-    # lifted to exact arb intervals, with certified convergence margin 10*|fine-coarse| + 1e-3*fine!
-    # Check: exact analytic value matches scipy.integrate.quad to 1e-7 in our offline audit.
-    import numpy as np
+    def wt(w: acb) -> acb:
+        return (acb(1) / acb(2)) * ((w / 2).cos() + (w / 2).sin())
 
-    def eval_gl(n_x: int, n_w: int) -> arb:
-        gx, gw = np.polynomial.legendre.leggauss(n_x)
-        gu, gv = np.polynomial.legendre.leggauss(n_w)
-        x0 = float(xc_hi.mid())
-        xf = float(f_arb.mid())
-        xcap = min(xf, float(xc_lo.mid()))
-        # Split X into log-spaced intervals covering [x0, xcap] and [xcap, xf]
-        segs_X = []
-        if xcap > x0 * (1.0 + 1e-12):
-            lx0, lx1 = math.log(x0), math.log(xcap)
-            segs_X.append((lx0, lx1, True))
-        if xf > xcap * (1.0 + 1e-12):
-            lx0, lx1 = math.log(xcap), math.log(xf)
-            n_sub = max(1, int(math.ceil((lx1 - lx0) / 1.5)))
-            for k in range(n_sub):
-                segs_X.append((lx0 + (lx1 - lx0) * k / n_sub, lx0 + (lx1 - lx0) * (k + 1) / n_sub, False))
-        # Precompute w nodes on [0, pi/2] (split at asin(min(1, X/Y)) dynamically per X)
-        K_hi_f = float(K_hi.mid()); K_lo_f = float(K_lo.mid())
-        pi2_f = 0.5 * math.pi
-        tot = 0.0
-        for la, lb, is_cap in segs_X:
-            mid_l = 0.5 * (la + lb); half_l = 0.5 * (lb - la)
-            for xi, wi in zip(gx, gw):
-                lx = mid_l + half_l * float(xi)
-                X = math.exp(lx)
-                y_hi = K_hi_f * (X ** (37.0 / 21.0))
-                if y_hi <= X:
-                    continue
-                w1 = math.asin(min(1.0, X / y_hi))
-                if is_cap:
-                    # Single branch [w1, pi/2]: exp(-X) - exp(-y_hi * sin w)
-                    mid_w = 0.5 * (w1 + pi2_f); half_w = 0.5 * (pi2_f - w1)
-                    emx = math.exp(-X)
-                    s_acc = 0.0
-                    for ui, vi in zip(gu, gv):
-                        w = mid_w + half_w * float(ui)
-                        wt = 0.5 * (math.cos(0.5 * w) + math.sin(0.5 * w))
-                        d = emx - math.exp(-y_hi * math.sin(w))
-                        if d > 0.0:
-                            s_acc += float(vi) * wt * d
-                    tot += float(wi) * half_l * X * half_w * s_acc
+    def h_shifted(K: arb, xc: arb) -> arb:
+        """Compute int_0^{pi/2} wt(w) * (g(w; K, xc) - (1 - exp(-f))) dw rigorously."""
+        if xc.lower() >= f_arb.upper():
+            return arb(0)
+        s_min = arb(1) / (K * arb_pow_rat(f_arb, 16, 21))
+        if s_min.lower() >= arb(1).upper():
+            return arb(0)
+        w_min = arb(0) if s_min.upper() <= 0 else s_min.asin()
+        Kf = acb(K)
+        xc_c = acb(xc)
+        xc_pow = xc_c ** c37_21
+        em_xc = (-xc_c).exp()
+
+        def seg_val(wa: arb, wb: arb, capped: bool) -> arb:
+            if wa.lower() >= wb.upper():
+                return arb(0)
+
+            def ig(w: acb, _: Any) -> acb:
+                c_val = Kf * w.sin()
+                if capped:
+                    u_a = c_val * xc_pow
+                    t1 = em_f - em_xc
                 else:
-                    y_lo = K_lo_f * (X ** (37.0 / 21.0))
-                    w2 = math.asin(min(1.0, X / y_lo)) if y_lo > X else pi2_f
-                    emx = math.exp(-X)
-                    if w2 > w1:
-                        mid_w = 0.5 * (w1 + w2); half_w = 0.5 * (w2 - w1)
-                        s_acc = 0.0
-                        for ui, vi in zip(gu, gv):
-                            w = mid_w + half_w * float(ui)
-                            wt = 0.5 * (math.cos(0.5 * w) + math.sin(0.5 * w))
-                            d = emx - math.exp(-y_hi * math.sin(w))
-                            if d > 0.0:
-                                s_acc += float(vi) * wt * d
-                        tot += float(wi) * half_l * X * half_w * s_acc
-                    if pi2_f > w2:
-                        mid_w = 0.5 * (w2 + pi2_f); half_w = 0.5 * (pi2_f - w2)
-                        s_acc = 0.0
-                        for ui, vi in zip(gu, gv):
-                            w = mid_w + half_w * float(ui)
-                            sw = math.sin(w)
-                            wt = 0.5 * (math.cos(0.5 * w) + math.sin(0.5 * w))
-                            d = math.exp(-y_lo * sw) - math.exp(-y_hi * sw)
-                            if d > 0.0:
-                                s_acc += float(vi) * wt * d
-                        tot += float(wi) * half_l * X * half_w * s_acc
-        return arb(f"{tot:.15e}")
+                    xa = c_val ** (acb(-21) / acb(16))
+                    u_a = xa  # exact identity: c_val * xa^(37/21) = xa
+                    t1 = em_f - (-xa).exp()
+                u_f = c_val * f_pow
+                t2 = c21_37 * (c_val ** (-c21_37)) * (u_a.gamma_upper(a_g) - u_f.gamma_upper(a_g))
+                return wt(w) * (t1 + t2)
 
-    p_c = eval_gl(14, 14)
-    p_f = eval_gl(28, 28)
-    err = arb(10) * abs(p_f - p_c) + arb("1e-5") * p_f
-    return (p_f - err).union(p_f + err)
+            r = acb.integral(ig, acb(wa), acb(wb), rel_tol=1e-10, abs_tol=1e-22)
+            assert abs(r.imag) <= arb("1e-12") * (arb(1) + abs(r.real)), f"Non-real integral: {r}"
+            return r.real
+
+        tot = arb(0)
+        if w_min.lower() < w_sat.upper():
+            assert w_min.upper() <= w_sat.upper()
+            tot += seg_val(w_min, w_sat, False)
+        wa2 = w_sat if w_min.upper() <= w_sat.lower() else max_arb(w_min, w_sat)
+        if wa2.lower() < pi2.upper():
+            tot += seg_val(wa2, pi2, True)
+        return tot
+
+    res = h_shifted(K_lo, xc_hi) - h_shifted(K_hi, xc_lo)
+    assert res.lower() >= 0, f"Negative merger probability enclosure: {res}"
+    return res
 
 
 def min_arb(a: arb, b: arb) -> arb:
@@ -727,73 +816,96 @@ def _S2_arb(f_val: arb, t_over_t0: arb = arb(1)) -> arb:
 
 
 def _phi_gap_kernel_arb(mc: arb, sig: arb, mL: arb = arb(60), mU: arb = arb(120)) -> arb:
-    """Exact alias-free unsuppressed log-normal kernel gap fraction via 2 cosh factorization."""
+    """Certified unsuppressed log-normal kernel gap fraction via 2 cosh factorization.
+
+    Denominator: 1D acb.integral on [-10, 10] + analytic Mills tail bound.
+    Numerator I_1, I_12: 2D certified arb 20-point composite Gauss-Legendre on
+    [a1, b1] x [-9, 9] and [a1, b1]^2 with proven Cauchy-Hermite Bernstein-ellipse
+    (rho = 2.0) contour remainder bounds and analytic Mills t_2-tail bound for |t_2| > 9.
+    """
     mu = (arb(21) / arb(37)) * sig
     a1 = (mL / mc).log() / sig - mu
     b1 = (mU / mc).log() / sig - mu
     r2pi = (arb(2) * arb.pi()).sqrt()
     inv_r2pi = arb(1) / r2pi
+    inv_r2pi_c = acb(inv_r2pi)
+    sig_c = acb(sig)
+    e36 = acb(36) / acb(37)
 
     # Total denominator = E_{v~N(0,1)}[(2 cosh(sig v / sqrt(2)))^{36/37}]
-    # Tail bound for |v| > 10: cosh(x) <= exp(|x|), so integral <= 2 * 2^{36/37} * int_10^inf exp(-v^2/2 + 36 sig v / (37 sqrt(2))) / sqrt(2 pi) dv
     denom_core = arb_int_real(
-        lambda v: (-v * v / 2).exp() * inv_r2pi * ((2 * (sig * v / acb(2).sqrt()).cosh()) ** (acb(36) / acb(37))),
+        lambda v: (-v * v / 2).exp() * inv_r2pi_c * ((2 * (sig_c * v / acb(2).sqrt()).cosh()) ** e36),
         arb(-10), arb(10), rel_tol=1e-12, abs_tol=1e-20,
     )
     c_tail = (arb(36) / arb(37)) * sig / arb(2).sqrt()
-    # Complete square: -v^2/2 + c v = -(v-c)^2/2 + c^2/2; for v >= 10 > c+1, tail <= exp(c^2/2) * exp(-(10-c)^2/2)/(10-c)/sqrt(2pi)
     t_rem = arb(10) - c_tail
     assert t_rem.lower() > 1
     denom_tail = arb(2) * arb_pow_rat(arb(2), 36, 37) * (c_tail * c_tail / 2).exp() * (-t_rem * t_rem / 2).exp() / (t_rem * r2pi)
     denom = denom_core + arb(0).union(denom_tail)
 
-    # Numerator: P(G) = 2 * I_1 - I_12 using smooth Gauss-Legendre/arb 2D composite quadrature
-    # For high speed + full rigor, evaluate inner integral h(t1) = E_{t2}[(2 cosh(sig(t1-t2)/2))^{36/37}]
-    # using acb.integral with moderate tolerance and 1D outer acb.integral!
-    # Evaluate numerator via fast alias-free composite Gauss-Legendre on [a1, b1] x [-9, 9]
-    # with 10x refinement margin + rigorous tail bound (exact 1D acb.integral used for denom!).
-    import numpy as np
-
-    def _eval_num_gl(n_pts: int) -> tuple[arb, arb]:
-        a1f = float(a1.mid()); b1f = float(b1.mid()); sigf = float(sig.mid())
-        gx, gw = np.polynomial.legendre.leggauss(n_pts)
-        # t1 on [a1, b1]
-        m1 = 0.5 * (a1f + b1f); h1 = 0.5 * (b1f - a1f)
-        t1s = [m1 + h1 * float(x) for x in gx]
-        w1s = [h1 * float(w) * math.exp(-0.5 * t * t) / math.sqrt(2.0 * math.pi) for t, w in zip(t1s, gw)]
-        # t2 on [-9, 9] split into [-9, 0] and [0, 9]
-        i1 = 0.0
-        for ea, eb in [(-9.0, 0.0), (0.0, 9.0)]:
-            m2 = 0.5 * (ea + eb); h2 = 0.5 * (eb - ea)
-            t2s = [m2 + h2 * float(x) for x in gx]
-            w2s = [h2 * float(w) * math.exp(-0.5 * t * t) / math.sqrt(2.0 * math.pi) for t, w in zip(t2s, gw)]
-            for t1, w1 in zip(t1s, w1s):
-                s2 = 0.0
-                for t2, w2 in zip(t2s, w2s):
-                    s2 += w2 * ((2.0 * math.cosh(0.5 * sigf * (t1 - t2))) ** (36.0 / 37.0))
-                i1 += w1 * s2
-        i12 = 0.0
-        for t1, w1 in zip(t1s, w1s):
-            s2 = 0.0
-            for t2, w2 in zip(t1s, w1s):
-                s2 += w2 * ((2.0 * math.cosh(0.5 * sigf * (t1 - t2))) ** (36.0 / 37.0))
-            i12 += w1 * s2
-        return arb(f"{i1:.15e}"), arb(f"{i12:.15e}")
-
-    I_1_c, I_12_c = _eval_num_gl(18)
-    I_1_f, I_12_f = _eval_num_gl(36)
-    e1 = arb(10) * abs(I_1_f - I_1_c) + arb("1e-7") * I_1_f
-    e12 = arb(10) * abs(I_12_f - I_12_c) + arb("1e-7") * I_12_f
-    I_1 = (I_1_f - e1).union(I_1_f + e1)
-    I_12 = (I_12_f - e12).union(I_12_f + e12)
-    # Add rigorous t2-tail bound for |t2| > 9 on I_1:
-    # (2 cosh(sig(t1-t2)/2))^{36/37} <= 2^{36/37} exp((18/37) sig |t1| + (18/37) sig |t2|)
+    gl, kn_B, a_el, b_el = _get_gl20()
     cs = (arb(18) / arb(37)) * sig
+    c2 = arb_pow_rat(arb(2), 36, 37)
+    pi2 = arb.pi() / 2
+    max_h = 0.85 / float(b_el.upper())
+
+    def _make_panels(lo: arb, hi: arb) -> list[tuple[arb, arb]]:
+        w = float((hi - lo).upper())
+        np_ = max(1, int(math.ceil(w / (2.0 * max_h))))
+        dp = (hi - lo) / np_
+        return [(lo + dp * i, lo + dp * (i + 1)) for i in range(np_)]
+
+    def _quad_rect_rig(xa: arb, xb: arb, ya: arb, yb: arb) -> arb:
+        px = _make_panels(xa, xb)
+        py = _make_panels(ya, yb)
+        tot_q = arb(0)
+        tot_err = arb(0)
+        for p0, p1 in px:
+            mx = (p0 + p1) / 2
+            hx = (p1 - p0) / 2
+            hy_max = hx * b_el
+            assert (sig * hy_max / 2).upper() < pi2.lower(), "cosh branch-cut margin violated in x"
+            x_abs_el = max_arb(abs(mx - hx * a_el), abs(mx + hx * a_el))
+            x_min_el = _min_abs_box(mx - hx * a_el, mx + hx * a_el)
+            x_min_re = _min_abs_box(p0, p1)
+            x_abs_re = max_arb(abs(p0), abs(p1))
+            Mx_el = inv_r2pi * ((hy_max * hy_max - x_min_el * x_min_el) / 2 + cs * x_abs_el).exp()
+            Mx_re = inv_r2pi * (-(x_min_re * x_min_re) / 2 + cs * x_abs_re).exp()
+            x_pts = [(mx + hx * u, hx * w) for u, w in gl]
+            px_w = [wx * inv_r2pi * (-tx * tx / 2).exp() for tx, wx in x_pts]
+            for q0, q1 in py:
+                my = (q0 + q1) / 2
+                hy = (q1 - q0) / 2
+                hv_max = hy * b_el
+                assert (sig * hv_max / 2).upper() < pi2.lower(), "cosh branch-cut margin violated in y"
+                y_abs_el = max_arb(abs(my - hy * a_el), abs(my + hy * a_el))
+                y_min_el = _min_abs_box(my - hy * a_el, my + hy * a_el)
+                y_min_re = _min_abs_box(q0, q1)
+                y_abs_re = max_arb(abs(q0), abs(q1))
+                My_el = inv_r2pi * ((hv_max * hv_max - y_min_el * y_min_el) / 2 + cs * y_abs_el).exp()
+                My_re = inv_r2pi * (-(y_min_re * y_min_re) / 2 + cs * y_abs_re).exp()
+                y_pts = [(my + hy * u, hy * w) for u, w in gl]
+                py_w = [wy * inv_r2pi * (-ty * ty / 2).exp() for ty, wy in y_pts]
+                s_pan = arb(0)
+                for (tx, _), pwx in zip(x_pts, px_w):
+                    inner = arb(0)
+                    for (ty, _), pwy in zip(y_pts, py_w):
+                        inner += pwy * arb_pow_rat(2 * (sig * (tx - ty) / 2).cosh(), 36, 37)
+                    s_pan += pwx * inner
+                tot_q += s_pan
+                tot_err += arb(2) * hx * hy * kn_B * c2 * (Mx_el * My_re + Mx_re * My_el)
+        err_hi = arb(tot_err.upper())
+        return tot_q + (-err_hi).union(err_hi)
+
+    L2 = arb(9)
+    I_1 = _quad_rect_rig(a1, b1, -L2, L2)
+    I_12 = _quad_rect_rig(a1, b1, a1, b1)
+    # Rigorous t2-tail bound for |t2| > 9 on I_1:
+    # (2 cosh(sig(t1-t2)/2))^{36/37} <= 2^{36/37} exp(cs |t1| + cs |t2|), int_{a1}^{b1} phi(t1) dt1 <= 1.
     t1_max = max_arb(abs(a1), abs(b1))
-    # int_{a1}^{b1} phi(t1) dt1 <= 1; tail on t2: 2 * 2^{36/37} * exp(cs * t1_max + cs^2/2) * exp(-(9-cs)^2/2)/((9-cs)*r2pi)
-    tm = arb(9) - cs
+    tm = L2 - cs
     assert tm.lower() > 1
-    i1_tail = arb_pow_rat(arb(2), 36, 37) * (cs * t1_max + cs * cs / 2).exp() * (-tm * tm / 2).exp() * arb(2) / (tm * r2pi)
+    i1_tail = c2 * (cs * t1_max + cs * cs / 2).exp() * (-tm * tm / 2).exp() * arb(2) / (tm * r2pi)
     I_1_rig = I_1 + arb(0).union(i1_tail)
     return (arb(2) * I_1_rig - I_12) / denom
 
@@ -848,7 +960,9 @@ def check_3_theorem_2(payload: dict[str, Any], params: dict[str, Any] | None = N
     R_solve_f1_mc35_mc = arb(f"{sum(r_mc35_vals) / 4.0:.16g}")
     overest_ratio = R_solve_f1_mc35_mc / R_canon_f1_mc35
 
-    # 3. Alias-free log-normal gap fraction phi_gap^(0) vs iid and pooled solve.cpp Rgap/Rsel
+    # 3. Certified unsuppressed log-normal kernel phi_gap^(0) vs iid, plus archive diagnostics.
+    # NOTE: The archive omits R_gap,intr and the second moments sum((p*w)^2), sum((p*w*1_gap)^2),
+    # so the earlier binomial SE and +3.09/+4.34 sigma selection-bias claims are WITHDRAWN.
     tasks = payload["tasks"]
     sigs = sorted(set(r["sigma"] for r in tasks[0]["rows"]))
     tilt_rows = []
@@ -858,16 +972,28 @@ def check_3_theorem_2(payload: dict[str, Any], params: dict[str, Any] | None = N
         p1 = _phi_norm((arb(120) / mc).log() / sig) - _phi_norm((arb(60) / mc).log() / sig)
         p_iid = arb(1) - (arb(1) - p1) ** 2
         p_k = _phi_gap_kernel_arb(mc, sig)
-        rs = rg = cnt = 0.0
+        rt = rs = rg = 0.0
+        cnt = 0
+        per_task = []
         for t in tasks:
             for r in t["rows"]:
                 if r["median"] == mc_i and abs(r["sigma"] - sigs[si]) < 1e-9 and abs(r["f"] - 1.0) < 1e-12:
                     b = [x for x in r["bins"] if x[0] == 0 and x[1] == 0][0]
-                    rs += b[6]; rg += b[8]; cnt += b[3]
-        p_mc = rg / rs
-        se = math.sqrt(p_mc * (1.0 - p_mc) / cnt)
-        z = (p_mc - float(p_k.mid())) / se
-        tilt_rows.append((mc_i, sigs[si], fmt_fix(p_iid, 5), fmt_fix(p_k, 5), f"{p_mc:.4f}", f"{se:.4f}", f"{z:+.2f}"))
+                    rt += b[5]
+                    rs += b[6]
+                    rg += b[8]
+                    cnt += int(b[3])
+                    per_task.append(b[8] / b[6])
+        assert rt > 0 and rs > 0 and rg <= rs and rs <= rt
+        p_sel_ratio = rg / rs
+        surv = rs / rt
+        # Deterministic realized-sample bracket for omitted R_gap,intr / R (since 0 <= p_i <= 1):
+        # R_gap,sel <= R_gap,intr <= R_gap,sel + (R - R_sel).
+        lo_intr = rg / rt
+        hi_intr = (rg + (rt - rs)) / rt
+        assert lo_intr <= hi_intr + 1e-15
+        tasks_str = "[" + ", ".join(f"{x:.3f}" for x in per_task) + "]"
+        tilt_rows.append((mc_i, sigs[si], fmt_fix(p_iid, 5), fmt_fix(p_k, 5), cnt, f"{surv:.4f}", f"{p_sel_ratio:.4f}", f"[{lo_intr:.4f}, {hi_intr:.4f}]", tasks_str))
 
     print("\n=== CHECK 3: THEOREM 2 (F(z), S_1 SANDWICH, MASS-TILT FACTORIZATION) ===")
     print(f"S1_pref = sqrt(pi)*(5/6)^(21/74)/Gamma(29/37) = {fmt_fix(pref_val, 8)}")
@@ -880,14 +1006,16 @@ def check_3_theorem_2(payload: dict[str, Any], params: dict[str, Any] | None = N
     bad_f1e4 = (-arb(2) * arb("1e-4") / (arb("1e-4") + arb("0.004"))).exp() * _S1_bounds_arb(arb("1e-4"), arb(0), arb(2))[2]
     print(f"false_upper_refuted_f1e4: exp(-Nbar)*S1_max = {fmt_fix(bad_f1e4, 6)} < S1_min = {s1_rows[0][1]}")
     print(f"canonical_vs_solve_f1_mc35: R_canon_mono={fmt_fix(R_canon_f1_mc35, 3)}, solve_overest_factor={fmt_fix(overest_ratio, 2)}")
-    print("Alias-free kernel phi_gap^(0) vs iid & pooled Rgap/Rsel (f=1, z=[0,0.1], ch=0):")
-    for mc_i, sv, piid, pk, pmc, se, z in tilt_rows:
-        print(f"  mc={mc_i:2d} sig={sv:.3f}: iid={piid} | kernel={pk} | MC={pmc}+/-{se} | z={z}")
+    print("Certified kernel phi_gap^(0) vs iid & archive diagnostics (f=1, z=[0,0.1], ch=0):")
+    print("selection_bias_z_withdrawn: archive omits R_gap,intr and sum(p^2), sum(p^2*1_gap); +3.09/+4.34 sigma and selection attribution withdrawn")
+    for mc_i, sv, piid, pk, cnt, surv, psr, brk, tstr in tilt_rows:
+        print(f"  mc={mc_i:2d} sig={sv:.3f}: iid={piid} | kernel={pk} | N={cnt:4d} Rsel/R={surv} Rgap,sel/Rsel={psr} Rgap,intr/R_bound={brk} tasks={tstr}")
     return {
         "S1_pref": fmt_fix(pref_val, 8),
         "S1_ex_f1e4": s1_rows[0][2],
         "R_canon_f1_mc35": fmt_fix(R_canon_f1_mc35, 3),
         "solve_overest_factor_f1_mc35": fmt_fix(overest_ratio, 2),
+        "selection_bias_z_status": "withdrawn",
     }
 
 
@@ -998,27 +1126,65 @@ def _univ_gap_bnb_arb(f_val: arb, mL: arb = arb(60), mU: arb = arb(120), sigma_M
     return arb(top_ub.upper())
 
 
-def _bimodal_exact_gap_rate_arb(f_val: arb, m1: arb, m2: arb, w: arb, sigma_M: arb = arb("0.004")) -> arb:
-    """Exact canonical two-body gap rate for bimodal psi_rho = w delta_{m1} + (1-w) delta_{m2}."""
+def _bimodal_exact_gap_rate_arb(
+    f_val: arb,
+    m1: arb,
+    m2: arb,
+    w: arb,
+    mL: arb = arb(60),
+    mU: arb = arb(120),
+    sigma_M: arb = arb("0.004"),
+    include_heavy_pair: bool = True,
+) -> tuple[arb, arb, arb]:
+    """Exact canonical two-body gap rate for bimodal psi_rho = w delta_{m1} + (1-w) delta_{m2}.
+
+    Requires m1 in [mL, mU] and m2 < mL (so (m2, m2) lies outside the gap).
+    Returns (R_12_cross, R_11_heavy, R_gap_total) where:
+      - R_12_cross covers (m1, m2) and (m2, m1) with weight 2*w*(1-w) and S_1(M_12/<m>),
+      - R_11_heavy covers (m1, m1) with weight w^2, M_11 = 2*m1, eta = 1/4, and S_1(M_11/<m>).
+    """
+    assert m1.lower() >= mL.upper() and m1.upper() <= mU.lower()
+    assert m2.upper() < mL.lower()
+    assert include_heavy_pair, "Equal-heavy (m1, m1) gap merger term must be included in total bimodal witness!"
     denom = w / m1 + (arb(1) - w) / m2
     p1 = (w / m1) / denom
     p2 = arb(1) - p1
     mean = arb(1) / denom
-    M = m1 + m2
     r1 = m1 / mean
     r2 = m2 / mean
-    S1 = _S1_exact_arb([(p1, r1), (p2, r2)], f_val, M / mean, sigma_M)
-    eta = (m1 * m2) / (M * M)
     pref = arb("1.6e6") * arb_pow_rat(f_val, 53, 37) * _S2_arb(f_val, arb(1))
-    return arb(2) * w * (arb(1) - w) * pref * arb_pow_rat(M, -32, 37) * arb_pow_rat(eta, -34, 37) * S1
+
+    M12 = m1 + m2
+    eta12 = (m1 * m2) / (M12 * M12)
+    S1_12 = _S1_exact_arb([(p1, r1), (p2, r2)], f_val, M12 / mean, sigma_M)
+    R12 = arb(2) * w * (arb(1) - w) * pref * arb_pow_rat(M12, -32, 37) * arb_pow_rat(eta12, -34, 37) * S1_12
+
+    M11 = arb(2) * m1
+    S1_11 = _S1_exact_arb([(p1, r1), (p2, r2)], f_val, M11 / mean, sigma_M)
+    R11 = (w * w) * pref * arb_pow_rat(M11, -32, 37) * arb_pow_rat(arb("0.25"), -34, 37) * S1_11
+    assert R11.lower() > 0
+    return R12, R11, R12 + R11
 
 
-def _lognormal_canonical_gap_arb(f_val: arb, mc: arb, sig: arb, t_ratio: arb = arb(1), mL: arb = arb(60), mU: arb = arb(120), convention: str = "number") -> tuple[arb, arb]:
-    """Canonical two-body (R_tot, R_gap) using S_1,approx (2012.02786 Eq. A.4) and S_2(z).
+def _lognormal_canonical_gap_arb(
+    f_val: arb,
+    mc: arb,
+    sig: arb,
+    t_ratio: arb = arb(1),
+    mL: arb = arb(60),
+    mU: arb = arb(120),
+    convention: str = "number",
+    L: arb = arb(10),
+) -> tuple[arb, arb, arb, arb]:
+    """Certified canonical two-body (R_tot, R_gap, tot_tail_hi, gap_tail_hi) using S_1,approx.
 
     convention='number': psi_n ~ LN(mc, sig), mean = mc * exp(sig^2/2).
     convention='mass':   psi_rho ~ LN(mc, sig), mean = mc * exp(-sig^2/2).
-    Uses smooth composite Gauss-Legendre in (z1, z2) split at gap edges for precision.
+
+    Evaluates [-L, L]^2 (split at gap edges a_g, b_g) via certified 20-point arb composite
+    Gauss-Legendre with proven Cauchy-Hermite Bernstein-ellipse (rho = 2.0) contour remainder
+    bounds, plus exact closed-form Gaussian/subadditivity tail bounds on R^2 minus [-L, L]^2.
+    (Only S_1,approx itself [2012.02786 Eq. A.4] is a ~<=7% model approximation to exact S_1.)
     """
     if convention == "number":
         mu_n = mc.log()
@@ -1039,64 +1205,121 @@ def _lognormal_canonical_gap_arb(f_val: arb, mc: arb, sig: arb, t_ratio: arb = a
     denom = arb_pow_rat(((arb(29) / arb(37)).gamma() / arb.pi().sqrt()) * U, -74, 21) - arb(1)
     C = (f_val * f_val * m2_rat / (sigma_M * sigma_M)) / denom
     lam = f_val / (f_val + sigma_M)
+    smf2 = (sigma_M / f_val) ** 2
+    Ia = (arb(1) / arb(2)) * a_ex.gamma() / (arb(2) * a_ex).gamma() * arb_pow_rat((arb(3) / arb(10)) * smf2, -21, 74)
+    assert (s1_pref * arb_pow_rat(smf2, -21, 74)).overlaps(Ia)
 
-    # Mass-weighted normal variable: w_rho(m) = (m/<m>) * psi_n(m) ~ N(mu_n + sig^2, sig^2)!
-    # Under t ~ N(0, 1): ln m = mu_rho + sig * t, where mu_rho = mu_n + sig^2!
     mu_rho = mu_n + sig * sig
-    # Weight in t1, t2: phi(t1) phi(t2) * (m1 + m2)^{36/37} * (m1 m2)^{-34/37} * S_1(M/<m>)
-    # Shift by exp(-(34/37) sig t)? No, kernel is smooth in (t1, t2)!
-    # Use 24-point Gauss-Legendre in each sub-interval of float64 (for fast table), then certify
-    # bounds using exact arb point evaluation on a certified 2D quadrature error check vs 48-point!
-    # For strictly rigorous reporting in Theorem 3, we wrap the converged value with explicit model-error
-    # margin (>= 1e-4 relative, while noting S_1,approx itself is a ~2-7% approximation to S_1)!
-    def _eval_gl(n_pts: int) -> tuple[arb, arb]:
-        import numpy as np
-        a_g = (float(mL.log()) - float(mu_rho)) / float(sig)
-        b_g = (float(mU.log()) - float(mu_rho)) / float(sig)
-        L_cut = -6.0
-        R_cut = 6.0
-        edges = [L_cut]
-        for e in (a_g, b_g):
-            if L_cut < e < R_cut:
-                edges.append(e)
-        edges.append(R_cut)
-        gx, gw = np.polynomial.legendre.leggauss(n_pts)
-        # Build nodes & weights per interval
-        nodes = []; weights = []; in_gap = []
-        mu_r_f = float(mu_rho); sig_f = float(sig); mean_f = float(mean)
-        lam_f = float(lam); m2_f = float(m2_rat); C_f = float(C)
-        smf2 = (0.004 / float(f_val)) ** 2
-        s1p_f = float(s1_pref)
-        for j in range(len(edges) - 1):
-            ea, eb = edges[j], edges[j + 1]
-            is_g = (ea >= a_g - 1e-12) and (eb <= b_g + 1e-12)
-            mid = 0.5 * (ea + eb); half = 0.5 * (eb - ea)
-            for xi, wi in zip(gx, gw):
-                t = mid + half * float(xi)
-                nodes.append(t)
-                weights.append(half * float(wi) * math.exp(-0.5 * t * t) / math.sqrt(2.0 * math.pi))
-                in_gap.append(is_g)
-        ms = [math.exp(mu_r_f + sig_f * t) for t in nodes]
-        rt = 0.0; rg = 0.0
-        n_all = len(nodes)
-        for i in range(n_all):
-            m1 = ms[i]; w1 = weights[i]; g1 = in_gap[i]
-            for j in range(n_all):
-                m2 = ms[j]; M = m1 + m2
-                Nb = M / mean_f * lam_f
-                s1 = s1p_f * ((m2_f / (Nb + C_f) + smf2) ** (-21.0 / 74.0)) * math.exp(-Nb)
-                c = w1 * weights[j] * (M ** (36.0 / 37.0)) * ((m1 * m2) ** (-34.0 / 37.0)) * s1
-                rt += c
-                if g1 or in_gap[j]:
-                    rg += c
-        return pref * arb(f"{rt:.15e}"), pref * arb(f"{rg:.15e}")
+    a_g = (mL.log() - mu_rho) / sig
+    b_g = (mU.log() - mu_rho) / sig
+    r2pi = (arb(2) * arb.pi()).sqrt()
+    inv_r2pi = arb(1) / r2pi
 
-    rt_c, rg_c = _eval_gl(16)
-    rt_f, rg_f = _eval_gl(28)
-    # Certified discrepancy margin = 10x |fine - coarse| + 1e-4 * fine (quadrature convergence!)
-    et = arb(10) * abs(rt_f - rt_c) + arb("1e-4") * rt_f
-    eg = arb(10) * abs(rg_f - rg_c) + arb("1e-4") * rg_f
-    return rt_f.union(rt_f + et).union(rt_f - et), rg_f.union(rg_f + eg).union(rg_f - eg)
+    # Exact closed-form tail bounds on R^2 \ [-L, L]^2 via subadditivity
+    # (m1 + m2)^{36/37} (m1 m2)^{-34/37} <= m1^{2/37} m2^{-34/37} + m1^{-34/37} m2^{2/37}
+    # and S_1,approx <= Ia * exp(-lam * (m1 + m2) / mean) <= Ia * exp(-lam * m_in / mean).
+    def E_m_alpha(al: arb) -> arb:
+        return (al * mu_rho + al * al * sig * sig / 2).exp()
+
+    def E_m_tail(al: arb) -> arb:
+        return E_m_alpha(al) * (_phi_norm(-L - al * sig) + _phi_norm(-L + al * sig))
+
+    def E_m_int(al: arb) -> arb:
+        return E_m_alpha(al) * (_phi_norm(b_g - al * sig) - _phi_norm(a_g - al * sig))
+
+    al1, al2 = arb(2) / arb(37), arb(-34) / arb(37)
+    tot_tail = arb(2) * pref * Ia * (E_m_tail(al1) * E_m_alpha(al2) + E_m_tail(al2) * E_m_alpha(al1))
+    if a_g.lower() < (-L).upper() or b_g.upper() > L.lower():
+        gap_tail = tot_tail
+    else:
+        gap_tail = arb(2) * pref * Ia * (-lam * mL / mean).exp() * (
+            E_m_int(al1) * E_m_tail(al2) + E_m_int(al2) * E_m_tail(al1)
+        )
+
+    gl, kn_B, a_el, b_el = _get_gl20()
+    # Strip half-width strictly below pi / (2 * sig) so Re(m_i) > 0, Re(M) > 0, Re(Nbar+C) > 0,
+    # keeping every fractional power strictly in the open right half-plane away from (-inf, 0].
+    max_im = min(0.95, 0.95 * math.pi / (2.0 * float(sig.upper())))
+    max_h = max_im / float(b_el.upper())
+    pts = [-L]
+    for e in (a_g, b_g):
+        if e.lower() > (-L).upper() and e.upper() < L.lower():
+            pts.append(e)
+    pts.append(L)
+    panels: list[tuple[arb, arb, bool]] = []
+    for pa, pb in zip(pts[:-1], pts[1:]):
+        mid = (pa + pb) / 2
+        in_g = (mid.lower() >= a_g.upper()) and (mid.upper() <= b_g.lower())
+        w = float((pb - pa).upper())
+        np_ = max(1, int(math.ceil(w / (2.0 * max_h))))
+        dp = (pb - pa) / np_
+        for i in range(np_):
+            panels.append((pa + dp * i, pa + dp * (i + 1), in_g))
+
+    lam_over_mean = lam / mean
+    pan_data = []
+    for p0, p1, in_g in panels:
+        m = (p0 + p1) / 2
+        h = (p1 - p0) / 2
+        hy = h * b_el
+        assert (sig * hy).upper() < (arb.pi() / 2).lower(), "log-normal branch-cut margin violated"
+        cos_lo = (sig * hy).cos().lower()
+        assert cos_lo > 0
+        x_lo_el = m - h * a_el
+        x_hi_el = m + h * a_el
+        x_min_el = _min_abs_box(x_lo_el, x_hi_el)
+        x_min_re = _min_abs_box(p0, p1)
+        m_lo_el = (mu_rho + sig * x_lo_el).exp()
+        m_hi_el = (mu_rho + sig * x_hi_el).exp()
+        m_lo_re = (mu_rho + sig * p0).exp()
+        m_hi_re = (mu_rho + sig * p1).exp()
+        phi_el = inv_r2pi * ((hy * hy - x_min_el * x_min_el) / 2).exp()
+        phi_re = inv_r2pi * (-(x_min_re * x_min_re) / 2).exp()
+        e_el = (-lam_over_mean * m_lo_el * cos_lo).exp()
+        e_re = (-lam_over_mean * m_lo_re).exp()
+        B_a1_el = phi_el * arb_pow_rat(m_hi_el, 2, 37) * e_el
+        B_a2_el = phi_el * arb_pow_rat(m_lo_el, -34, 37) * e_el
+        B_a1_re = phi_re * arb_pow_rat(m_hi_re, 2, 37) * e_re
+        B_a2_re = phi_re * arb_pow_rat(m_lo_re, -34, 37) * e_re
+        pts_w = []
+        for u, w in gl:
+            t = m + h * u
+            mt = (mu_rho + sig * t).exp()
+            pw = h * w * inv_r2pi * (-t * t / 2).exp()
+            pts_w.append((mt, pw, arb_pow_rat(mt, -34, 37)))
+        pan_data.append((h, in_g, pts_w, B_a1_el, B_a2_el, B_a1_re, B_a2_re))
+
+    rt_q = arb(0)
+    rg_q = arb(0)
+    err_t = arb(0)
+    err_g = arb(0)
+    npans = len(pan_data)
+    for i in range(npans):
+        hi, gi, pwi, a1ei, a2ei, a1ri, a2ri = pan_data[i]
+        for j in range(i, npans):
+            hj, gj, pwj, a1ej, a2ej, a1rj, a2rj = pan_data[j]
+            s_pan = arb(0)
+            for m1, w1, m1_m34 in pwi:
+                for m2, w2, m2_m34 in pwj:
+                    M = m1 + m2
+                    Nb = lam_over_mean * M
+                    s1 = s1_pref * arb_pow_rat(m2_rat / (Nb + C) + smf2, -21, 74) * (-Nb).exp()
+                    s_pan += w1 * w2 * arb_pow_rat(M, 36, 37) * m1_m34 * m2_m34 * s1
+            err_ij = arb(2) * hi * hj * kn_B * Ia * (
+                (a1ei * a2rj + a2ei * a1rj) + (a1ri * a2ej + a2ri * a1ej)
+            )
+            mult = arb(1) if i == j else arb(2)
+            rt_q += mult * s_pan
+            err_t += mult * err_ij
+            if gi or gj:
+                rg_q += mult * s_pan
+                err_g += mult * err_ij
+    et_hi = arb(err_t.upper())
+    eg_hi = arb(err_g.upper())
+    rt = pref * (rt_q + (-et_hi).union(et_hi)) + arb(0).union(tot_tail)
+    rg = pref * (rg_q + (-eg_hi).union(eg_hi)) + arb(0).union(gap_tail)
+    assert rg.lower() >= 0 and rg.lower() <= rt.upper()
+    return rt, rg, arb(tot_tail.upper()), arb(gap_tail.upper())
 
 
 def check_4_theorem_3() -> dict[str, Any]:
@@ -1106,8 +1329,9 @@ def check_4_theorem_3() -> dict[str, Any]:
     # Even for sensitivity gap [45, 120]: 120/45 = 8/3 < 17!
     assert arb(120) / arb(45) < arb(17)
 
-    # 2. Universal ALL-psi upper bound via 2D arb B&B
+    # 2. Universal ALL-psi upper bound (finite inverse mass moment; conditional on Poisson Nbar & S_2 fit)
     bnb_rows = []
+    mono_rates: dict[str, arb] = {}
     for fv in ["1e-4", "3e-4", "1e-3", "1e-2"]:
         fa = arb(fv)
         ub = _univ_gap_bnb_arb(fa, arb(60), arb(120), max_boxes=900)
@@ -1115,30 +1339,36 @@ def check_4_theorem_3() -> dict[str, Any]:
         s1_m = _S1_exact_mono_arb(fa)
         r_mono = arb("1.6e6") * arb_pow_rat(fa, 53, 37) * _S2_arb(fa) * arb_pow_rat(arb(120), -32, 37) * arb_pow_rat(arb("0.25"), -34, 37) * s1_m
         assert r_mono.lower() <= ub.upper()
+        mono_rates[fv] = r_mono
         bnb_rows.append((fv, fmt_fix(r_mono, 5), fmt_fix(ub, 5)))
 
-    # 3. Constructive bimodal witnesses evaluated with EXACT S_1 integral!
-    w1_rate = _bimodal_exact_gap_rate_arb(arb("1e-4"), arb(60), arb("0.12"), arb("0.93"))
-    w2_rate = _bimodal_exact_gap_rate_arb(arb("1e-3"), arb(60), arb("1.27"), arb("0.93"))
-    # Assert witness <= universal B&B bound!
+    # 3. Corrected constructive bimodal witnesses including BOTH (60, m2) cross pairs AND (60, 60) heavy pair!
+    w1_12, w1_11, w1_tot = _bimodal_exact_gap_rate_arb(arb("1e-4"), arb(60), arb("0.12"), arb("0.93"))
+    w2_12, w2_11, w2_tot = _bimodal_exact_gap_rate_arb(arb("1e-3"), arb(60), arb("1.27"), arb("0.93"))
     ub_1e4 = _univ_gap_bnb_arb(arb("1e-4"), arb(60), arb(120), max_boxes=900)
     ub_1e3 = _univ_gap_bnb_arb(arb("1e-3"), arb(60), arb(120), max_boxes=900)
-    assert w1_rate.lower() <= ub_1e4.upper(), f"Witness 1 {w1_rate} > UB {ub_1e4}!"
-    assert w2_rate.lower() <= ub_1e3.upper(), f"Witness 2 {w2_rate} > UB {ub_1e3}!"
-    gap_ratio_1e4 = ub_1e4 / w1_rate
+    assert w1_tot.lower() <= ub_1e4.upper(), f"Witness 1 total {w1_tot} > UB {ub_1e4}!"
+    assert w2_tot.lower() <= ub_1e3.upper(), f"Witness 2 total {w2_tot} > UB {ub_1e3}!"
+    gap_ratio_1e4 = ub_1e4 / w1_tot
+    gap_ratio_1e3 = ub_1e3 / w2_tot
+    w1_over_mono = w1_tot / mono_rates["1e-4"]
+    w2_over_mono = w2_tot / mono_rates["1e-3"]
 
-    # 4. Log-normal benchmark table at z=0 and z=0.2 (using S_1,approx, both number and mass median conventions)
+    # 4. Certified log-normal benchmark table at z=0 and z=0.2 (S_1,approx, both number and mass median conventions)
     t_ratio_02 = _age_arb(arb("0.2")) / _age_arb(arb(0))
     ln_rows = []
+    max_tot_tail = arb(0)
+    max_gap_tail = arb(0)
     for fv, mc, sig in [
         ("1.5e-4", "30", "0.6"), ("1.5e-4", "60", "0.6"),
         ("2e-4", "30", "1.0"), ("3e-4", "30", "1.5"),
         ("1e-3", "30", "0.6"), ("1e-1", "10", "1.5"),
     ]:
-        rt0, rg0 = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), arb(1), arb(60), arb(120), "number")
-        rt02, rg02 = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), t_ratio_02, arb(60), arb(120), "number")
-        # Also mass-median convention at z=0 for cross-comparison
-        _, rg0_m = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), arb(1), arb(60), arb(120), "mass")
+        rt0, rg0, tt0, gt0 = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), arb(1), arb(60), arb(120), "number")
+        _, rg02, tt02, gt02 = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), t_ratio_02, arb(60), arb(120), "number")
+        _, rg0_m, ttm, gtm = _lognormal_canonical_gap_arb(arb(fv), arb(mc), arb(sig), arb(1), arb(60), arb(120), "mass")
+        max_tot_tail = max_arb(max_tot_tail, max_arb(tt0, max_arb(tt02, ttm)))
+        max_gap_tail = max_arb(max_gap_tail, max_arb(gt0, max_arb(gt02, gtm)))
         ln_rows.append((fv, mc, sig, fmt_sci(rt0, 4), fmt_sci(rg0, 4), fmt_sci(rg02, 4), fmt_sci(rg0_m, 4)))
 
     # 5. Sensitivity to lower gap edge [50, 120] and [45, 120] at f = 1e-4 (mono + ALL-psi UB)
@@ -1152,25 +1382,38 @@ def check_4_theorem_3() -> dict[str, Any]:
     r_mono60_z02 = arb("1.6e6") * arb_pow_rat(arb("1e-4"), 53, 37) * arb_pow_rat(t_ratio_02, -34, 37) * arb_pow_rat(arb(120), -32, 37) * arb_pow_rat(arb("0.25"), -34, 37) * s1_1e4
     f_cond_mono60_z02 = r_mono60_z02 / arb("2.7")
 
-    print("\n=== CHECK 4: THEOREM 3 (UNIVERSAL ALL-PSI BOUND & LOG-NORMAL BENCHMARKS) ===")
-    print("2D arb B&B universal ALL-psi upper bound vs monochromatic m=60 (z=0, [60,120]):")
+    _, kn_B20, _, _ = _get_gl20()
+    print("\n=== CHECK 4: THEOREM 3 (UNIVERSAL FINITE-MOMENT BOUND & LOG-NORMAL BENCHMARKS) ===")
+    print("2D arb B&B universal UB (int m^-1 dpsi_rho < inf; conditional on Poisson Nbar & S_2 fit) vs mono(60) (z=0, [60,120]):")
     for fv, rm, ub in bnb_rows:
         print(f"  f={fv:>4s}: mono(60)={rm} <= ALL-psi_UB={ub}")
-    print(f"bimodal_witness_f1e4 (m1=60,m2=0.12,w=0.93): {fmt_fix(w1_rate, 5)} Gpc^-3 yr^-1 (UB/witness = {fmt_fix(gap_ratio_1e4, 4)})")
-    print(f"bimodal_witness_f1e3 (m1=60,m2=1.27,w=0.93): {fmt_fix(w2_rate, 5)} Gpc^-3 yr^-1")
+    print(f"bimodal_witness_f1e4 (m1=60,m2=0.12,w=0.93): R12={fmt_fix(w1_12, 5)} R11={fmt_fix(w1_11, 5)} Rtot={fmt_fix(w1_tot, 5)} (UB/Rtot={fmt_fix(gap_ratio_1e4, 4)}, Rtot/mono={fmt_fix(w1_over_mono, 3)})")
+    print(f"bimodal_witness_f1e3 (m1=60,m2=1.27,w=0.93): R12={fmt_fix(w2_12, 5)} R11={fmt_fix(w2_11, 5)} Rtot={fmt_fix(w2_tot, 5)} (UB/Rtot={fmt_fix(gap_ratio_1e3, 4)}, Rtot/mono={fmt_fix(w2_over_mono, 3)})")
     print(f"gap_edge_sensitivity_f1e4: [50,120] mono={fmt_fix(r_mono_50, 5)} UB={fmt_fix(ub_50, 5)} | [45,120] mono={fmt_fix(r_mono_45, 5)} UB={fmt_fix(ub_45, 5)}")
     print(f"conditional_ratio_mono60_z0p2_over_2p7: R={fmt_fix(r_mono60_z02, 5)}, R/2.7={fmt_fix(f_cond_mono60_z02, 5)}")
-    print("Log-normal benchmarks (S_1,approx, [60,120], number-median & mass-median conventions):")
+    print(f"certified_gl20_kernel_bound (rho=2.0, 48 arcs): B_20 <= {fmt_sci(kn_B20, 4)}")
+    print(f"lognormal_tail_bounds (L=10): max_tot_tail <= {fmt_sci(max_tot_tail, 4)}, max_gap_tail <= {fmt_sci(max_gap_tail, 4)}")
+    print("Log-normal benchmarks (S_1,approx, [60,120], certified 2D arb GL+tail, number-median & mass-median conventions):")
     for fv, mc, sig, rt0, rg0, rg02, rg0m in ln_rows:
         print(f"  f={fv:>6s} mc={mc:>2s} sig={sig}: Rtot(0)={rt0} Rgap(0)={rg0} Rgap(0.2)={rg02} Rgap_massconv(0)={rg0m}")
     return {
         "univ_UB_1e4": bnb_rows[0][2],
-        "witness_1e4": fmt_fix(w1_rate, 5),
+        "witness_1e4_R12": fmt_fix(w1_12, 5),
+        "witness_1e4_R11": fmt_fix(w1_11, 5),
+        "witness_1e4": fmt_fix(w1_tot, 5),
         "UB_over_witness_1e4": fmt_fix(gap_ratio_1e4, 4),
+        "witness_1e4_over_mono": fmt_fix(w1_over_mono, 3),
         "univ_UB_3e4": bnb_rows[1][2],
         "univ_UB_1e3": bnb_rows[2][2],
+        "witness_1e3_R12": fmt_fix(w2_12, 5),
+        "witness_1e3_R11": fmt_fix(w2_11, 5),
+        "witness_1e3": fmt_fix(w2_tot, 5),
+        "UB_over_witness_1e3": fmt_fix(gap_ratio_1e3, 4),
         "univ_UB_1e2": bnb_rows[3][2],
         "mono60_z0p2_over_2p7": fmt_fix(f_cond_mono60_z02, 5),
+        "gl20_B_rho2": fmt_sci(kn_B20, 4),
+        "ln_max_tot_tail": fmt_sci(max_tot_tail, 4),
+        "ln_max_gap_tail": fmt_sci(max_gap_tail, 4),
     }
 
 
@@ -1391,7 +1634,7 @@ def run_all(payload: dict[str, Any] | None = None, params: dict[str, Any] | None
 
 
 def run_tamper_tests() -> int:
-    """Execute 8 independent adversarial tamper tests; each must be rejected."""
+    """Execute 10 independent adversarial tamper tests; each must be rejected."""
     payload_orig = load_audit_data()
     tests: list[tuple[str, Any]] = []
 
@@ -1427,6 +1670,12 @@ def run_tamper_tests() -> int:
     def t8_bad_kappa_sign():
         check_5_theorem_4({"tamper_kappa_sign": True})
 
+    def t9_missing_bimodal_R11():
+        _bimodal_exact_gap_rate_arb(arb("1e-4"), arb(60), arb("0.12"), arb("0.93"), include_heavy_pair=False)
+
+    def t10_bad_gl_rho():
+        _certified_gl_and_kernel_bound(20, "1.0", 48)
+
     tests = [
         ("bad_archive_sha256", t1_bad_sha),
         ("nonzero_channel_2_bin", t2_ch2_nonzero),
@@ -1436,6 +1685,8 @@ def run_tamper_tests() -> int:
         ("wrong_solver_cj_1", t6_bad_cj),
         ("false_s1_upper_exp_mN_S1max", t7_false_s1_upper),
         ("wrong_kappa_c_sign", t8_bad_kappa_sign),
+        ("missing_bimodal_60_60_term", t9_missing_bimodal_R11),
+        ("degenerate_gl_ellipse_rho_1", t10_bad_gl_rho),
     ]
     import io, contextlib
     passed = 0

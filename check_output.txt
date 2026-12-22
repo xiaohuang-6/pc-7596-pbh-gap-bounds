@@ -25,24 +25,24 @@ dl_proxy_vs_exact_LCDM (all 10 bin midpoints):
   zmid=65.00: dl_proxy=[747.8046, 747.8047] Gpc, dl_exact=[822.4379, 822.4380] Gpc, err=[-9.075, -9.074]%
 single_nbr_pref: solve(cj=2)=[1.56463e+06, 1.56464e+06], cj=1=[2.31882e+06, 2.31883e+06], cj=0.95=[2.38732e+06, 2.38733e+06], solve/1.6e6=[0.977898, 0.977899]
 f-scan (mc=35, sig=0.2, z=[0,0.1], ch=0, pooled N_eff=2e6):
-  f=1.000000e-04: cnt=   0, exp=[2.8478e-02, 2.8479e-02], R_ex=[4.9712e-04, 4.9714e-04], R_mc=0
+  f=1.000000e-04: cnt=   0, exp=[2.8478e-02, 2.8479e-02], R_ex=[4.9712e-04, 4.9713e-04], R_mc=0
   f=3.727594e-04: cnt=   0, exp=[3.7497e-01, 3.7498e-01], R_ex=[2.4399e-02, 2.4400e-02], R_mc=0
-  f=1.389495e-03: cnt=   3, exp=[4.2925e+00, 4.2927e+00], R_ex=[1.0411e+00, 1.0412e+00], R_mc=0.7133
-  f=5.179475e-03: cnt=  27, exp=[3.1744e+01, 3.1746e+01], R_ex=[2.8701e+01, 2.8703e+01], R_mc=23.93
-  f=1.930698e-02: cnt= 122, exp=[1.0504e+02, 1.0505e+02], R_ex=[3.5401e+02, 3.5403e+02], R_mc=403
-  f=7.196857e-02: cnt= 244, exp=[2.2520e+02, 2.2522e+02], R_ex=[2.8293e+03, 2.8294e+03], R_mc=3005
-  f=2.682696e-01: cnt= 399, exp=[4.2645e+02, 4.4148e+02], R_ex=[1.9970e+04, 2.0675e+04], R_mc=1.832e+04
-  f=1.000000e+00: cnt= 875, exp=[7.9254e+02, 7.9664e+02], R_ex=[1.3834e+05, 1.3907e+05], R_mc=1.497e+05
+  f=1.389495e-03: cnt=   3, exp=[4.2925e+00, 4.2926e+00], R_ex=[1.0411e+00, 1.0412e+00], R_mc=0.7133
+  f=5.179475e-03: cnt=  27, exp=[3.1745e+01, 3.1746e+01], R_ex=[2.8702e+01, 2.8703e+01], R_mc=23.93
+  f=1.930698e-02: cnt= 122, exp=[1.0504e+02, 1.0505e+02], R_ex=[3.5401e+02, 3.5402e+02], R_mc=403
+  f=7.196857e-02: cnt= 244, exp=[2.2521e+02, 2.2522e+02], R_ex=[2.8293e+03, 2.8294e+03], R_mc=3005
+  f=2.682696e-01: cnt= 399, exp=[4.3396e+02, 4.3397e+02], R_ex=[2.0322e+04, 2.0323e+04], R_mc=1.832e+04
+  f=1.000000e+00: cnt= 875, exp=[7.9430e+02, 7.9431e+02], R_ex=[1.3865e+05, 1.3866e+05], R_mc=1.497e+05
 mc-scan (f=1, sig=0.2, z=[0,0.1], ch=0, pooled N_eff=2e6):
-  mc=25: cnt= 736, exp=[756.53, 765.95], R_ex=[184887.5, 187186.5]
-  mc=30: cnt= 805, exp=[778.10, 780.17], R_ex=[158466.8, 158886.5]
-  mc=35: cnt= 875, exp=[792.54, 796.64], R_ex=[138348.7, 139062.5]
-  mc=40: cnt= 839, exp=[803.56, 812.86], R_ex=[122738.6, 124157.2]
-  mc=45: cnt= 833, exp=[813.52, 827.30], R_ex=[110452.7, 112323.1]
-  mc=50: cnt= 818, exp=[822.62, 840.33], R_ex=[100519.5, 102682.4]
-  mc=55: cnt= 814, exp=[831.02, 852.19], R_ex=[92314.1, 94665.5]
-  mc=60: cnt= 878, exp=[838.82, 863.09], R_ex=[85416.2, 87886.2]
-mc_scan_total: cnt=6598, exp=[6436.74, 6538.49], z=[0.7359, 2.0099]
+  mc=25: cnt= 736, exp=[760.87, 760.88], R_ex=[185948.2, 185949.6]
+  mc=30: cnt= 805, exp=[778.81, 778.83], R_ex=[158611.4, 158612.6]
+  mc=35: cnt= 875, exp=[794.30, 794.31], R_ex=[138655.7, 138656.7]
+  mc=40: cnt= 839, exp=[807.95, 807.96], R_ex=[123408.6, 123409.5]
+  mc=45: cnt= 833, exp=[820.17, 820.19], R_ex=[111356.2, 111356.9]
+  mc=50: cnt= 818, exp=[831.26, 831.27], R_ex=[101574.8, 101575.5]
+  mc=55: cnt= 814, exp=[841.40, 841.42], R_ex=[93468.0, 93468.6]
+  mc=60: cnt= 878, exp=[850.77, 850.78], R_ex=[86632.7, 86633.4]
+mc_scan_total: cnt=6598, exp=[6485.56, 6485.61], z=[1.3955, 1.3961]
 
 === CHECK 3: THEOREM 2 (F(z), S_1 SANDWICH, MASS-TILT FACTORIZATION) ===
 S1_pref = sqrt(pi)*(5/6)^(21/74)/Gamma(29/37) = [1.42277763, 1.42277764]
@@ -62,37 +62,40 @@ S1 two-sided sandwich (monochromatic, sigma_M = 0.004):
   f=   1: S1_min=[0.236015, 0.236016] <= S1_ex=[0.240041, 0.529895] <= min(S1_max=[0.999995, 0.999996], e^-N*Ia=[4.456578, 4.456579]) | app=[0.245254, 0.245255] | S2(0)=[0.009599, 0.009601]
 false_upper_refuted_f1e4: exp(-Nbar)*S1_max = [0.164189, 0.164190] < S1_min = [0.166381, 0.166382]
 canonical_vs_solve_f1_mc35: R_canon_mono=[334.319, 738.014], solve_overest_factor=[202.86, 447.83]
-Alias-free kernel phi_gap^(0) vs iid & pooled Rgap/Rsel (f=1, z=[0,0.1], ch=0):
-  mc=25 sig=0.543: iid=[0.10030, 0.10031] | kernel=[0.18748, 0.18749] | MC=0.1976+/-0.0136 | z=+0.74
-  mc=25 sig=0.886: iid=[0.23120, 0.23121] | kernel=[0.37454, 0.37455] | MC=0.3708+/-0.0151 | z=-0.25
-  mc=30 sig=0.543: iid=[0.18187, 0.18188] | kernel=[0.29756, 0.29757] | MC=0.2950+/-0.0153 | z=-0.17
-  mc=30 sig=0.886: iid=[0.29131, 0.29132] | kernel=[0.41621, 0.41622] | MC=0.4315+/-0.0151 | z=+1.01
-  mc=30 sig=1.400: iid=[0.27618, 0.27619] | kernel=[0.28625, 0.28626] | MC=0.3256+/-0.0127 | z=+3.09
-  mc=45 sig=0.200: iid=[0.14466, 0.14467] | kernel=[0.17883, 0.17884] | MC=0.1706+/-0.0130 | z=-0.63
-  mc=45 sig=0.543: iid=[0.45635, 0.45636] | kernel=[0.57078, 0.57079] | MC=0.5716+/-0.0162 | z=+0.05
-  mc=45 sig=0.886: iid=[0.42027, 0.42028] | kernel=[0.47252, 0.47253] | MC=0.5048+/-0.0151 | z=+2.14
-  mc=60 sig=0.200: iid=[0.74973, 0.74974] | kernel=[0.79407, 0.79408] | MC=0.7803+/-0.0140 | z=-0.99
-  mc=60 sig=0.543: iid=[0.63900, 0.63901] | kernel=[0.68981, 0.68982] | MC=0.7127+/-0.0146 | z=+1.56
-  mc=60 sig=0.886: iid=[0.48600, 0.48601] | kernel=[0.47725, 0.47726] | MC=0.4956+/-0.0146 | z=+1.26
-  mc=60 sig=1.400: iid=[0.34347, 0.34348] | kernel=[0.26857, 0.26858] | MC=0.3225+/-0.0124 | z=+4.34
+Certified kernel phi_gap^(0) vs iid & archive diagnostics (f=1, z=[0,0.1], ch=0):
+selection_bias_z_withdrawn: archive omits R_gap,intr and sum(p^2), sum(p^2*1_gap); +3.09/+4.34 sigma and selection attribution withdrawn
+  mc=25 sig=0.543: iid=[0.10030, 0.10031] | kernel=[0.18748, 0.18749] | N= 854 Rsel/R=0.9870 Rgap,sel/Rsel=0.1976 Rgap,intr/R_bound=[0.1950, 0.2080] tasks=[0.194, 0.233, 0.198, 0.163]
+  mc=25 sig=0.886: iid=[0.23120, 0.23121] | kernel=[0.37454, 0.37455] | N=1025 Rsel/R=0.9822 Rgap,sel/Rsel=0.3708 Rgap,intr/R_bound=[0.3642, 0.3821] tasks=[0.346, 0.412, 0.354, 0.373]
+  mc=30 sig=0.543: iid=[0.18187, 0.18188] | kernel=[0.29756, 0.29757] | N= 884 Rsel/R=0.9894 Rgap,sel/Rsel=0.2950 Rgap,intr/R_bound=[0.2919, 0.3025] tasks=[0.297, 0.325, 0.273, 0.286]
+  mc=30 sig=0.886: iid=[0.29131, 0.29132] | kernel=[0.41621, 0.41622] | N=1079 Rsel/R=0.9834 Rgap,sel/Rsel=0.4315 Rgap,intr/R_bound=[0.4243, 0.4409] tasks=[0.494, 0.394, 0.432, 0.403]
+  mc=30 sig=1.400: iid=[0.27618, 0.27619] | kernel=[0.28625, 0.28626] | N=1353 Rsel/R=0.9118 Rgap,sel/Rsel=0.3256 Rgap,intr/R_bound=[0.2969, 0.3851] tasks=[0.302, 0.336, 0.325, 0.338]
+  mc=45 sig=0.200: iid=[0.14466, 0.14467] | kernel=[0.17883, 0.17884] | N= 833 Rsel/R=0.9935 Rgap,sel/Rsel=0.1706 Rgap,intr/R_bound=[0.1695, 0.1759] tasks=[0.163, 0.174, 0.176, 0.168]
+  mc=45 sig=0.543: iid=[0.45635, 0.45636] | kernel=[0.57078, 0.57079] | N= 937 Rsel/R=0.9925 Rgap,sel/Rsel=0.5716 Rgap,intr/R_bound=[0.5673, 0.5748] tasks=[0.581, 0.539, 0.586, 0.581]
+  mc=45 sig=0.886: iid=[0.42027, 0.42028] | kernel=[0.47252, 0.47253] | N=1100 Rsel/R=0.9851 Rgap,sel/Rsel=0.5048 Rgap,intr/R_bound=[0.4973, 0.5122] tasks=[0.554, 0.448, 0.543, 0.489]
+  mc=60 sig=0.200: iid=[0.74973, 0.74974] | kernel=[0.79407, 0.79408] | N= 878 Rsel/R=0.9947 Rgap,sel/Rsel=0.7803 Rgap,intr/R_bound=[0.7762, 0.7815] tasks=[0.806, 0.752, 0.792, 0.774]
+  mc=60 sig=0.543: iid=[0.63900, 0.63901] | kernel=[0.68981, 0.68982] | N= 955 Rsel/R=0.9931 Rgap,sel/Rsel=0.7127 Rgap,intr/R_bound=[0.7078, 0.7146] tasks=[0.726, 0.716, 0.699, 0.710]
+  mc=60 sig=0.886: iid=[0.48600, 0.48601] | kernel=[0.47725, 0.47726] | N=1169 Rsel/R=0.9745 Rgap,sel/Rsel=0.4956 Rgap,intr/R_bound=[0.4830, 0.5085] tasks=[0.475, 0.456, 0.504, 0.550]
+  mc=60 sig=1.400: iid=[0.34347, 0.34348] | kernel=[0.26857, 0.26858] | N=1414 Rsel/R=0.8326 Rgap,sel/Rsel=0.3225 Rgap,intr/R_bound=[0.2686, 0.4359] tasks=[0.327, 0.316, 0.330, 0.318]
 
-=== CHECK 4: THEOREM 3 (UNIVERSAL ALL-PSI BOUND & LOG-NORMAL BENCHMARKS) ===
-2D arb B&B universal ALL-psi upper bound vs monochromatic m=60 (z=0, [60,120]):
+=== CHECK 4: THEOREM 3 (UNIVERSAL FINITE-MOMENT BOUND & LOG-NORMAL BENCHMARKS) ===
+2D arb B&B universal UB (int m^-1 dpsi_rho < inf; conditional on Poisson Nbar & S_2 fit) vs mono(60) (z=0, [60,120]):
   f=1e-4: mono(60)=[0.02782, 0.02861] <= ALL-psi_UB=[0.28162, 0.28163]
   f=3e-4: mono(60)=[0.22739, 0.23311] <= ALL-psi_UB=[1.11008, 1.11009]
   f=1e-3: mono(60)=[1.90879, 1.92391] <= ALL-psi_UB=[6.09332, 6.09333]
   f=1e-2: mono(60)=[16.21102, 16.48575] <= ALL-psi_UB=[85.58330, 85.58331]
-bimodal_witness_f1e4 (m1=60,m2=0.12,w=0.93): [0.24314, 0.25003] Gpc^-3 yr^-1 (UB/witness = [1.1263, 1.1583])
-bimodal_witness_f1e3 (m1=60,m2=1.27,w=0.93): [2.74140, 2.76403] Gpc^-3 yr^-1
+bimodal_witness_f1e4 (m1=60,m2=0.12,w=0.93): R12=[0.24314, 0.25003] R11=[0.00437, 0.00451] Rtot=[0.24752, 0.25453] (UB/Rtot=[1.1064, 1.1378], Rtot/mono=[8.652, 9.149])
+bimodal_witness_f1e3 (m1=60,m2=1.27,w=0.93): R12=[2.74140, 2.76403] R11=[0.45341, 0.45699] Rtot=[3.19481, 3.22102] (UB/Rtot=[1.8917, 1.9073], Rtot/mono=[1.660, 1.688])
 gap_edge_sensitivity_f1e4: [50,120] mono=[0.03257, 0.03350] UB=[0.32972, 0.32973] | [45,120] mono=[0.03568, 0.03669] UB=[0.36117, 0.36118]
 conditional_ratio_mono60_z0p2_over_2p7: R=[0.03348, 0.03444], R/2.7=[0.01240, 0.01276]
-Log-normal benchmarks (S_1,approx, [60,120], number-median & mass-median conventions):
-  f=1.5e-4 mc=30 sig=0.6: Rtot(0)=[9.473e-02, 9.476e-02] Rgap(0)=[3.182e-02, 3.184e-02] Rgap(0.2)=[3.830e-02, 3.832e-02] Rgap_massconv(0)=[1.910e-02, 1.911e-02]
-  f=1.5e-4 mc=60 sig=0.6: Rtot(0)=[5.201e-02, 5.203e-02] Rgap(0)=[3.402e-02, 3.404e-02] Rgap(0.2)=[4.095e-02, 4.097e-02] Rgap_massconv(0)=[3.760e-02, 3.762e-02]
-  f=  2e-4 mc=30 sig=1.0: Rtot(0)=[1.163e-01, 1.164e-01] Rgap(0)=[4.697e-02, 4.699e-02] Rgap(0.2)=[5.654e-02, 5.657e-02] Rgap_massconv(0)=[5.175e-02, 5.177e-02]
-  f=  3e-4 mc=30 sig=1.5: Rtot(0)=[1.125e-01, 1.127e-01] Rgap(0)=[3.356e-02, 3.358e-02] Rgap(0.2)=[4.040e-02, 4.041e-02] Rgap_massconv(0)=[1.071e-01, 1.072e-01]
-  f=  1e-3 mc=30 sig=0.6: Rtot(0)=[2.756e+00, 2.757e+00] Rgap(0)=[8.113e-01, 8.115e-01] Rgap(0.2)=[9.765e-01, 9.768e-01] Rgap_massconv(0)=[4.255e-01, 4.257e-01]
-  f=  1e-1 mc=10 sig=1.5: Rtot(0)=[3.520e+01, 3.522e+01] Rgap(0)=[3.392e+00, 3.394e+00] Rgap(0.2)=[4.380e+00, 4.382e+00] Rgap_massconv(0)=[3.256e-07, 3.258e-07]
+certified_gl20_kernel_bound (rho=2.0, 48 arcs): B_20 <= [1.069e-11, 1.070e-11]
+lognormal_tail_bounds (L=10): max_tot_tail <= [6.142e-14, 6.143e-14], max_gap_tail <= [3.143e-16, 3.144e-16]
+Log-normal benchmarks (S_1,approx, [60,120], certified 2D arb GL+tail, number-median & mass-median conventions):
+  f=1.5e-4 mc=30 sig=0.6: Rtot(0)=[9.474e-02, 9.475e-02] Rgap(0)=[3.182e-02, 3.183e-02] Rgap(0.2)=[3.831e-02, 3.832e-02] Rgap_massconv(0)=[1.910e-02, 1.911e-02]
+  f=1.5e-4 mc=60 sig=0.6: Rtot(0)=[5.202e-02, 5.203e-02] Rgap(0)=[3.402e-02, 3.403e-02] Rgap(0.2)=[4.095e-02, 4.096e-02] Rgap_massconv(0)=[3.761e-02, 3.762e-02]
+  f=  2e-4 mc=30 sig=1.0: Rtot(0)=[1.163e-01, 1.164e-01] Rgap(0)=[4.698e-02, 4.699e-02] Rgap(0.2)=[5.655e-02, 5.656e-02] Rgap_massconv(0)=[5.176e-02, 5.177e-02]
+  f=  3e-4 mc=30 sig=1.5: Rtot(0)=[1.125e-01, 1.126e-01] Rgap(0)=[3.356e-02, 3.357e-02] Rgap(0.2)=[4.040e-02, 4.041e-02] Rgap_massconv(0)=[1.071e-01, 1.072e-01]
+  f=  1e-3 mc=30 sig=0.6: Rtot(0)=[2.756e+00, 2.757e+00] Rgap(0)=[8.114e-01, 8.115e-01] Rgap(0.2)=[9.766e-01, 9.767e-01] Rgap_massconv(0)=[4.255e-01, 4.256e-01]
+  f=  1e-1 mc=10 sig=1.5: Rtot(0)=[3.520e+01, 3.521e+01] Rgap(0)=[3.393e+00, 3.394e+00] Rgap(0.2)=[4.381e+00, 4.382e+00] Rgap_massconv(0)=[3.256e-07, 3.257e-07]
 
 === CHECK 5: THEOREM 4 (REDSHIFT EVOLUTION & UNIQUE MINIMUM) ===
 kappa_c_z0 = [0.96644605, 0.96644606]
@@ -104,4 +107,4 @@ bhl_dlnq_dt: strictly > 0 on all tested q in (0,1); solver_dlnq: strictly < 0 wh
 adiabatic_delay_ratio_floor: e^(-7) = [0.00091188, 0.00091189]
 tasks_1to3_f1_z0_R1_over_R0 (acc, min, mean, max): [(0.1, 0.943, 1.155, 1.435), (0.2, 0.946, 1.252, 1.484), (0.3, 1.09, 1.355, 1.571)]
 
-SUMMARY_JSON: {"checks": {"c1": {"bins": 61440, "ch2_nonzero": 0, "garwood_95_zero_count_lambda": "[2.99573227, 2.99573228]", "rows": 2048, "task0_ch0_ch1_mismatches": 0, "zero_all_ch1": [1002, 1097, 1129, 1126], "zero_z0_ch1": [155, 162, 158, 159]}, "c2": {"dl_err_z1p50": "[-11.064, -11.063]", "peters_ratio": "768/425", "pref_cj1": "[2.31882e+06, 2.31883e+06]", "pref_solve": "[1.56463e+06, 1.56464e+06]", "tot_cnt": 6598, "tot_z": "[0.7359, 2.0099]"}, "c3": {"R_canon_f1_mc35": "[334.319, 738.014]", "S1_ex_f1e4": "[0.164044, 0.168667]", "S1_pref": "[1.42277763, 1.42277764]", "solve_overest_factor_f1_mc35": "[202.86, 447.83]"}, "c4": {"UB_over_witness_1e4": "[1.1263, 1.1583]", "mono60_z0p2_over_2p7": "[0.01240, 0.01276]", "univ_UB_1e2": "[85.58330, 85.58331]", "univ_UB_1e3": "[6.09332, 6.09333]", "univ_UB_1e4": "[0.28162, 0.28163]", "univ_UB_3e4": "[1.11008, 1.11009]", "witness_1e4": "[0.24314, 0.25003]"}, "c5": {"kappa_c": "[0.96644605, 0.96644606]", "ratio_min_S2_const": "[0.35213096, 0.35213097]", "z_min_S2_active_f1": "[1.20028801, 1.20028802]", "z_min_S2_const": "[1.37855170, 1.37855171]"}, "c6": {"acc_summary_R1_over_R0": [[0.1, 0.943, 1.155, 1.435], [0.2, 0.946, 1.252, 1.484], [0.3, 1.09, 1.355, 1.571]], "e_minus_7": "[0.00091188, 0.00091189]"}}, "claim_type": "partial_result", "outward_intervals_checked": 215, "problem": "PC-007596", "status": "PASS", "theorems_verified": 5}
+SUMMARY_JSON: {"checks": {"c1": {"bins": 61440, "ch2_nonzero": 0, "garwood_95_zero_count_lambda": "[2.99573227, 2.99573228]", "rows": 2048, "task0_ch0_ch1_mismatches": 0, "zero_all_ch1": [1002, 1097, 1129, 1126], "zero_z0_ch1": [155, 162, 158, 159]}, "c2": {"dl_err_z1p50": "[-11.064, -11.063]", "peters_ratio": "768/425", "pref_cj1": "[2.31882e+06, 2.31883e+06]", "pref_solve": "[1.56463e+06, 1.56464e+06]", "tot_cnt": 6598, "tot_z": "[1.3955, 1.3961]"}, "c3": {"R_canon_f1_mc35": "[334.319, 738.014]", "S1_ex_f1e4": "[0.164044, 0.168667]", "S1_pref": "[1.42277763, 1.42277764]", "selection_bias_z_status": "withdrawn", "solve_overest_factor_f1_mc35": "[202.86, 447.83]"}, "c4": {"UB_over_witness_1e3": "[1.8917, 1.9073]", "UB_over_witness_1e4": "[1.1064, 1.1378]", "gl20_B_rho2": "[1.069e-11, 1.070e-11]", "ln_max_gap_tail": "[3.143e-16, 3.144e-16]", "ln_max_tot_tail": "[6.142e-14, 6.143e-14]", "mono60_z0p2_over_2p7": "[0.01240, 0.01276]", "univ_UB_1e2": "[85.58330, 85.58331]", "univ_UB_1e3": "[6.09332, 6.09333]", "univ_UB_1e4": "[0.28162, 0.28163]", "univ_UB_3e4": "[1.11008, 1.11009]", "witness_1e3": "[3.19481, 3.22102]", "witness_1e3_R11": "[0.45341, 0.45699]", "witness_1e3_R12": "[2.74140, 2.76403]", "witness_1e4": "[0.24752, 0.25453]", "witness_1e4_R11": "[0.00437, 0.00451]", "witness_1e4_R12": "[0.24314, 0.25003]", "witness_1e4_over_mono": "[8.652, 9.149]"}, "c5": {"kappa_c": "[0.96644605, 0.96644606]", "ratio_min_S2_const": "[0.35213096, 0.35213097]", "z_min_S2_active_f1": "[1.20028801, 1.20028802]", "z_min_S2_const": "[1.37855170, 1.37855171]"}, "c6": {"acc_summary_R1_over_R0": [[0.1, 0.943, 1.155, 1.435], [0.2, 0.946, 1.252, 1.484], [0.3, 1.09, 1.355, 1.571]], "e_minus_7": "[0.00091188, 0.00091189]"}}, "claim_type": "partial_result", "outward_intervals_checked": 235, "problem": "PC-007596", "status": "PASS", "theorems_verified": 5}

@@ -3,7 +3,7 @@
   "problem_number": "7596",
   "title": "Certified canonical early-binary upper-gap merger-rate bounds, S_1 suppression sandwich, redshift-minimum theorem, and exploratory simulation audit for the upper pair-instability mass gap",
   "claim_type": "partial_result",
-  "which_open_part": "Audits the supplied 2,048-cell (61,440-bin) exploratory early-binary simulation archive, certifies the exact solver discrepancies (Peters 768/425 ratio, angular-momentum factor-of-2 cancellation, D_L proxy bias, missing S_1*S_2 suppression, and mass-ratio accretion sign reversal), proves a rigorous two-sided S_1 suppression sandwich refuting exp(-Nbar)*S_{1,max}, establishes a certified universal all-mass-function upper bound on the canonical two-body gap rate R_PBH,gap(z=0; [60,120]) matched within 12.6%-15.8% by a bimodal witness at f_PBH = 1e-4, and proves unique redshift minima of R_PBH,2(z)/SFR_MD(z) on [0, 5]. Leaves open a joint three-component (stellar + hierarchical + primordial) selection-corrected hierarchical Bayesian fit to the full LVK catalog.",
+  "which_open_part": "Audits the supplied 2,048-cell (61,440-bin) exploratory early-binary simulation archive, certifies the exact solver discrepancies (Peters 768/425 ratio, angular-momentum factor-of-2 cancellation, D_L proxy bias, missing S_1*S_2 suppression, and mass-ratio accretion sign reversal), proves a rigorous two-sided S_1 suppression sandwich refuting exp(-Nbar)*S_{1,max}, establishes a certified model-conditional universal upper bound on the canonical two-body gap rate R_PBH,gap(z=0; [60,120]) over finite-inverse-mass-moment distributions (matched within 10.6%-13.8% by the corrected bimodal witness including (60,60) at f_PBH = 1e-4, conditional on extrapolating the Poisson Nbar prescription and S_2 fit), and proves unique redshift minima of R_PBH,2(z)/SFR_MD(z) on [0, 5]. Leaves open a joint three-component (stellar + hierarchical + primordial) selection-corrected hierarchical Bayesian fit to the full LVK catalog.",
   "main_results": {
     "audited_rows": 2048,
     "audited_bins": 61440,
@@ -34,8 +34,8 @@
       "dl_proxy_err_z1p50_pct": "[-11.064, -11.063]",
       "dl_proxy_err_z65p0_pct": "[-9.075, -9.074]",
       "mc_scan_f1_total_cnt": 6598,
-      "mc_scan_f1_total_exp": "[6436.74, 6538.49]",
-      "mc_scan_f1_total_z": "[0.7359, 2.0099]"
+      "mc_scan_f1_total_exp": "[6485.56, 6485.61]",
+      "mc_scan_f1_total_z": "[1.3955, 1.3961]"
     },
     "theorem_2_suppression_and_tilt": {
       "S1_prefactor": "[1.42277763, 1.42277764]",
@@ -46,21 +46,33 @@
       "R_canon_mono_f1_mc35": "[334.319, 738.014]",
       "solve_overest_factor_f1_mc35": "[202.86, 447.83]",
       "phi_gap_kernel_mc30_sig0p886": "[0.41621, 0.41622]",
-      "phi_gap_kernel_mc60_sig1p400": "[0.26857, 0.26858]"
+      "phi_gap_kernel_mc60_sig1p400": "[0.26857, 0.26858]",
+      "selection_bias_z_status": "withdrawn (archive omits R_gap,intr and selection-weighted second moments)"
     },
     "theorem_3_universal_gap_bounds": {
+      "domain_restriction": "Borel probability measures psi_rho on (0, inf) with finite inverse mass moment 0 < int m^-1 dpsi_rho < inf",
+      "model_condition": "Conditional on extrapolating the adopted Poisson Nbar = lambda_f * M / <m> prescription and S_2(z) fit (Hutsi et al. 2021 Eq. 2.5) to arbitrary distributions",
       "gap_window_Msun": [60, 120],
       "mono60_z0_f1e4": "[0.02782, 0.02861]",
       "univ_UB_all_psi_f1e4": "[0.28162, 0.28163]",
-      "bimodal_witness_f1e4": "[0.24314, 0.25003]",
-      "UB_over_witness_f1e4": "[1.1263, 1.1583]",
+      "bimodal_witness_f1e4_R12": "[0.24314, 0.25003]",
+      "bimodal_witness_f1e4_R11": "[0.00437, 0.00451]",
+      "bimodal_witness_f1e4": "[0.24752, 0.25453]",
+      "UB_over_witness_f1e4": "[1.1064, 1.1378]",
+      "witness_f1e4_over_mono": "[8.652, 9.149]",
       "univ_UB_all_psi_f3e4": "[1.11008, 1.11009]",
       "univ_UB_all_psi_f1e3": "[6.09332, 6.09333]",
-      "bimodal_witness_f1e3": "[2.74140, 2.76403]",
+      "bimodal_witness_f1e3_R12": "[2.74140, 2.76403]",
+      "bimodal_witness_f1e3_R11": "[0.45341, 0.45699]",
+      "bimodal_witness_f1e3": "[3.19481, 3.22102]",
+      "UB_over_witness_f1e3": "[1.8917, 1.9073]",
       "univ_UB_all_psi_f1e2": "[85.58330, 85.58331]",
       "gap_edge_50_120_UB_f1e4": "[0.32972, 0.32973]",
       "gap_edge_45_120_UB_f1e4": "[0.36117, 0.36118]",
-      "mono60_z0p2_over_2p7_benchmark": "[0.01240, 0.01276]"
+      "mono60_z0p2_over_2p7_benchmark": "[0.01240, 0.01276]",
+      "gl20_B_rho2": "[1.069e-11, 1.070e-11]",
+      "lognormal_max_tot_tail_L10": "[6.142e-14, 6.143e-14]",
+      "lognormal_max_gap_tail_L10": "[3.143e-16, 3.144e-16]"
     },
     "theorem_4_redshift_evolution": {
       "kappa_c_z0": "[0.96644605, 0.96644606]",
@@ -78,6 +90,8 @@
   "honest_limits": [
     "Does not perform a selection-corrected hierarchical Bayesian fit to the LVK catalog simultaneously containing stellar-collapse, hierarchical-merger, and primordial components.",
     "Does not determine the catalog-wide intrinsic upper-gap primordial merger-rate fraction f_PBH,gap(z) without model assumptions on the PBH mass function, accretion history, and astrophysical gap rate.",
+    "Theorem 3 universal ceilings apply to Borel probability measures with finite inverse mass moment and are explicitly conditional on extrapolating the adopted Poisson Nbar prescription and S_2(z) fit (not validated for extreme bimodal/heavy-tailed distributions), omitting clustering, three-body, and late-binary channels.",
+    "Earlier +3.09 and +4.34 sigma selection-bias claims and causal attribution to selection are withdrawn because the simulation archive omits R_gap,intr and selection-weighted second moments.",
     "Log-normal benchmark rates use the Hutsi et al. (2021) S_1,approx formula (reported ~7% accuracy for sigma <= 2); universal and bimodal witness bounds use exact S_1 enclosures."
   ],
   "verification": {
@@ -85,9 +99,9 @@
     "output_file": "check_output.txt",
     "status": "PASS",
     "theorems_verified": 5,
-    "tamper_tests_rejected": 8,
-    "outward_intervals_checked": 215,
-    "arithmetic": "flint.arb (80 dps) with exact arf.man_exp() Decimal ROUND_FLOOR/ROUND_CEILING outward rounding + 2D arb branch-and-bound + adaptive interval sign/convexity certification; 3 2D quadrature evaluations (_exact_solve_prob_mono, _phi_gap_kernel_arb numerator, _lognormal_canonical_gap_arb) use float64 composite Gauss-Legendre refinement with 10x|fine-coarse|+rel_floor safety margin wrapped into arb"
+    "tamper_tests_rejected": 10,
+    "outward_intervals_checked": 235,
+    "arithmetic": "Pure python-flint (arb/acb/arf, 80 dps, zero float64 quadrature, no numpy dependency) with exact arf.man_exp() Decimal ROUND_FLOOR/ROUND_CEILING outward rounding, 1D Fubini + gamma_upper via acb.integral for Theorem 1(4), certified 20-point arb Gauss-Legendre with Cauchy-Hermite Bernstein-ellipse (rho=2.0, B_20 <= [1.069e-11, 1.070e-11]) remainder bounds and exact analytic tail bounds for Theorem 2(2) and Theorem 3(3) (R^2 minus [-10, 10]^2), 2D arb branch-and-bound for Theorem 3, and adaptive interval sign/convexity certification for Theorem 4"
   },
   "references": [
     {"citation": "V. De Luca, V. Desjacques, G. Franciolini, P. Pani, and A. Riotto, Phys. Rev. Lett. 126, 051101 (2021)", "doi": "10.1103/PhysRevLett.126.051101", "url": "https://arxiv.org/abs/2009.01728"},
